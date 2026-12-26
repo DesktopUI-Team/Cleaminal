@@ -7,12 +7,12 @@ Windows terminal.
 - **Better UI:** a clean, modern look that is pleasant for long sessions.
 - **Respectful:** no telemetry, no ads, and no hidden network access.
 
-## Get involved
+## Contributing
 
 - Found a bug or have an idea? [Open an issue](../../issues/new/choose).
 - Want to change something? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 - Found a security problem? Follow [SECURITY.md](SECURITY.md). Do not open a public issue.
-- Using an AI coding tool? Read [AGENTS.md](AGENTS.md).
+- Using an AI coding tool? Make sure your AI reads [AGENTS.md](AGENTS.md).
 
 ## Building from source
 
