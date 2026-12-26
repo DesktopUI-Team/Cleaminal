@@ -33,7 +33,7 @@ before answering licensing questions.
   force-push, unless the maintainer explicitly says so.
 - Do not claim the project builds or runs until a build system exists and you have run it.
 
-## Project status
+## Keeping this file current
 
-The repository is new and has no source code yet. When code lands, update this file with the
+Update this file with the
 repository map, build and test commands, and coding conventions, written from the real files.

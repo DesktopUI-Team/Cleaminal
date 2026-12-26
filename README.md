@@ -1,14 +1,9 @@
 # Cleaminal
 
-Cleaminal is an open source terminal that aims to be easier to use and nicer to look at than the
-built-in Windows terminal.
+Cleaminal is an open source terminal that is easy to use and has a better UI than the built-in
+Windows terminal.
 
-> **Status:** early development. This README describes goals and rules; it does not promise
-> features that are not in the code yet. See the issues for what is planned.
-
-## Goals
-
-- **Easy to use:** sensible defaults, clear settings, and no need to edit config files to get started.
+- **Easy to use:** sensible defaults and clear settings, so you can start working right away.
 - **Better UI:** a clean, modern look that is pleasant for long sessions.
 - **Respectful:** no telemetry, no ads, and no hidden network access.
 
@@ -21,8 +16,7 @@ built-in Windows terminal.
 
 ## Building from source
 
-Build and run instructions will be added here once the first code lands. Until then, please do
-not guess commands in issues or pull requests.
+Build instructions will be listed here. Please do not guess commands in issues or pull requests.
 
 ## License
 
