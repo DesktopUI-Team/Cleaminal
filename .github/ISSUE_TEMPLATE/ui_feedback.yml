@@ -1,0 +1,16 @@
+name: UI or design feedback
+description: Suggest an improvement to how Cleaminal looks or feels
+title: "[UI]: "
+labels: [design]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you change, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Only link or attach your own work. Do not attach other companies' screenshots or artwork.
