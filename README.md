@@ -97,7 +97,7 @@ menu of folders (on Windows 11 it is under Show more options).
 Open them with Alt+S, Ctrl+comma or the word Settings at the top. You can choose dark or light,
 a color tint (including your own hex color), the text size, the default shell, whether new tabs
 start in the current folder, whether closing a busy tab asks first, and how the mouse copies and
-pastes. They are saved in `%APPDATA%Cleaminalsettings.json`. Nothing you type is saved.
+pastes. They are saved in `%APPDATA%\Cleaminal\settings.json`. Nothing you type is saved.
 
 Reopen last tabs is off until you turn it on. It saves tab names, shells and folders in `tabs.json`
 beside the settings, and turning it off deletes that file.

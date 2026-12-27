@@ -25,7 +25,7 @@ import { ShellMenu } from "@/shell-menu";
 import { shells } from "@/shells";
 import type { Shell } from "@/shells";
 import { blend, themeFor } from "@/theme";
-import { download, findUpdate, startSetup, tidy } from "@/update";
+import { download, findUpdate, otherWindows, startSetup, tidy } from "@/update";
 import type { Update } from "@/update";
 
 allowCtrlC();
@@ -137,6 +137,8 @@ function App() {
     const [update, setUpdate] = useState<Update>();
     // How much of the update has arrived, while it is being fetched.
     const [fetched, setFetched] = useState<number>();
+    // The setup program already downloaded, kept in case the update has to wait.
+    const downloaded = useRef<{ version: string; path: string }>(undefined);
 
     const amount = useTween(settings.appearance === "dark" ? 0 : 1, 220);
     const colors = useMemo(
@@ -288,14 +290,51 @@ function App() {
         return () => clearInterval(timer);
     }, []);
 
-    async function install(found: Update) {
-        setFetched(0);
+    // Read when a download ends, long after the update was asked for.
+    const warnNow = useRef(false);
+    warnNow.current = settings.warnOnClose && tabs.some(tabBusy);
+    const waitForWindows = "Close your other Cleaminal windows first";
+
+    async function restart() {
+        if (otherWindows()) {
+            setNotice(waitForWindows);
+            return;
+        }
         try {
-            await startSetup(await download(found, setFetched));
+            await startSetup(downloaded.current!.path);
             quit();
         } catch {
-            setFetched(undefined);
+            downloaded.current = undefined;
             setNotice("The update failed, try again");
+        }
+    }
+
+    async function install(found: Update) {
+        if (otherWindows()) {
+            setNotice(waitForWindows);
+            return;
+        }
+        if (downloaded.current?.version !== found.version) {
+            setFetched(0);
+            try {
+                downloaded.current = { version: found.version, path: await download(found, setFetched) };
+            } catch {
+                setNotice("The update failed, try again");
+                return;
+            } finally {
+                setFetched(undefined);
+            }
+        }
+        // Something may have been started while it was downloading.
+        if (warnNow.current) {
+            setQuestion({
+                title: "Update now?",
+                message: "Something is still running. Updating will stop it.",
+                action: "Update now",
+                confirm: () => void restart(),
+            });
+        } else {
+            await restart();
         }
     }
 
@@ -322,7 +361,18 @@ function App() {
         setPaletteOpen(false);
         setSettingsOpen(false);
         setPicking(undefined);
+        tellWindow("\x1b]7777;opened\x07");
     }
+
+    // A question takes over the keyboard, so nothing else may stay open under it.
+    useEffect(() => {
+        if (question) {
+            setPicking(undefined);
+            setRenaming(undefined);
+            setSettingsOpen(false);
+            setPaletteOpen(false);
+        }
+    }, [question]);
 
     // Kept in a ref so the handler registered once always sees the latest state.
     const onWindow = useRef<(message: string) => void>(() => {});
@@ -406,7 +456,8 @@ function App() {
         }
         saveTabs(
             settings.restoreTabs
-                ? tabs.map((tab) => ({
+                ? // Tabs opened in place of another terminal are not ones to come back to.
+                  tabs.filter((tab) => !tab.opened).map((tab) => ({
                       name: tab.name,
                       panes: tab.panes.map((pane) => ({
                           shell: pane.shell.id,

@@ -35,6 +35,12 @@ fn listen(app: tauri::AppHandle) {
     }
 }
 
+// The interface has added the tab it was last asked for.
+#[tauri::command]
+fn opened() {
+    single::taken();
+}
+
 // The window is named after what the tab in use was opened as.
 #[tauri::command]
 fn name_window(window: tauri::WebviewWindow, title: String) {
@@ -71,6 +77,7 @@ fn main() {
             shell::resize_shell,
             look::set_look,
             listen,
+            opened,
             name_window
         ])
         .run(tauri::generate_context!())

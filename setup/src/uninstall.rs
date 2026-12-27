@@ -31,6 +31,17 @@ fn move_out(folder: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+// Moves this program to the temporary folder. Returns where it was and is now.
+fn step_aside() -> Option<(PathBuf, PathBuf)> {
+    tidy();
+    let from = std::env::current_exe().ok()?;
+    let temporary = std::env::temp_dir().join(format!("{COPY}{}", std::process::id()));
+    fs::create_dir(&temporary).ok()?;
+    let to = temporary.join("cleaminal-uninstall.exe");
+    fs::rename(&from, &to).ok()?;
+    Some((from, to))
+}
+
 // Returns the folder to remove once running from the copy. Otherwise it has done
 // what was asked and returns the exit code.
 pub fn start(arguments: &[OsString]) -> Result<PathBuf, i32> {
@@ -49,13 +60,24 @@ pub fn start(arguments: &[OsString]) -> Result<PathBuf, i32> {
     // Silent removal, or the installer removing an older copy before its own
     // files go in. "_?=" must stay last and unquoted, and means it waits.
     let mut command = Command::new(uninstaller);
+    let waits = arguments.iter().any(|argument| argument.to_str().is_some_and(|text| text.starts_with("_?=")));
+    // A running program cannot be deleted but can be moved, so this one steps out
+    // of the folder that is about to be removed.
+    let aside = waits.then(step_aside).flatten();
     for argument in arguments {
         match argument.to_str() {
             Some(text) if text.starts_with("_?=") => command.raw_arg(argument),
             _ => command.arg(argument),
         };
     }
-    Err(command.status().map_or(1, |status| status.code().unwrap_or(1)))
+    let code = command.status().map_or(1, |status| status.code().unwrap_or(1));
+    // Cancelled or failed, so Cleaminal is still there and needs it.
+    if code != 0 {
+        if let Some((from, to)) = aside {
+            let _ = fs::rename(to, from);
+        }
+    }
+    Err(code)
 }
 
 pub fn remove(folder: &Path, settings: bool) -> Result<(), String> {
