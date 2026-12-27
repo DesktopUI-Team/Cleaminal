@@ -5,7 +5,8 @@ Windows terminal.
 
 - **Easy to use:** sensible defaults and clear settings, so you can start working right away.
 - **Better UI:** a clean, modern look that is pleasant for long sessions.
-- **Respectful:** no telemetry, no ads, and no hidden network access.
+- **Respectful:** no telemetry and no ads. The only thing it looks up online by itself is whether there
+  is a [newer version](#updates).
 
 ## Contributing
 
@@ -27,11 +28,30 @@ npm run tauri build    # make the installer
 
 ## Shells
 
-New tabs open PowerShell 7 if it is installed, otherwise Windows PowerShell. The command palette can
-also open Windows PowerShell and Command Prompt.
+New tabs open PowerShell 7 if it is installed, otherwise Windows PowerShell. Change that with Default
+shell in Settings. For one tab with another shell, use the arrow beside + or the command palette.
 
 Every push also builds the installer on GitHub. Download it from the run's page under Actions, as
 `Cleaminal_<version>_x64-setup.exe`. It is not signed, so Windows may warn before running it.
+
+## Updates
+
+Cleaminal asks GitHub for the latest release of this repository when it starts, and every six hours
+while open. The request says nothing about you or your PC. When there is a newer version an Update
+button appears at the top, and nothing shows otherwise. Pressing it downloads the new setup program,
+closes Cleaminal, installs and opens it again. Settings are kept.
+
+The setup program does the same check, so an older download still installs the latest version. Offline,
+it installs the version it carries. A download is only run if it matches the SHA-256 checksum GitHub
+lists for it. Releases are not code signed.
+
+A release is published by pushing a tag that matches the version, such as `v0.2.0`. Before that,
+raise the version in `src-tauri/tauri.conf.json`, `package.json` and the `Cargo.toml` files.
+
+## Removing it
+
+Uninstall Cleaminal from Windows Settings, under Apps. This turns replacement mode off and removes the
+folder menu entry, and asks whether to delete your settings too.
 
 ## Replacement mode
 
@@ -42,6 +62,10 @@ instead, with that shell and folder. The original window may show for a moment f
 A small helper, `cleaminal-watch.exe`, does this. It has no window, starts when you sign in and
 sleeps until a terminal window appears. To do its job it reads the command line and folder of a
 shell that has just been opened, and keeps neither.
+
+When Cleaminal is already open, opening one of them adds a tab to that window, named after what you
+opened, and brings the window to the front. Right click Cleaminal on the taskbar and pick Cleaminal
+for a separate window.
 
 Left alone: shells started by editors, scripts and other programs, shells given something to run,
 and shells run as administrator. Hold Shift while opening one to get the original.

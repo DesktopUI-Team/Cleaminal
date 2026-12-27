@@ -3,12 +3,17 @@ use std::fs;
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Mutex;
+use std::thread;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
 
-const PAYLOAD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/payload.exe"));
+use crate::release;
+
+pub const PAYLOAD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/payload.exe"));
 const NO_WINDOW: u32 = 0x0800_0000;
 
 // The part of Cleaminal's settings that setup asks about.
@@ -36,7 +41,7 @@ pub struct Found {
     nano: bool,
 }
 
-fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
+pub fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
     let mut command = Command::new(program);
     command.creation_flags(NO_WINDOW);
     command
@@ -116,18 +121,34 @@ pub fn found() -> Found {
     }
 }
 
-fn running() -> bool {
+pub fn running() -> bool {
     quiet("tasklist.exe")
         .args(["/FI", "IMAGENAME eq cleaminal.exe", "/NH"])
         .output()
         .is_ok_and(|list| String::from_utf8_lossy(&list.stdout).to_ascii_lowercase().contains("cleaminal.exe"))
 }
 
+// A newer setup program from GitHub, once it has been downloaded.
+static LATEST: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+fn folder() -> PathBuf {
+    std::env::temp_dir().join(format!("cleaminal-setup-{}", std::process::id()))
+}
+
+// Returns the version that will be installed when it is newer than the one inside.
+pub fn fetch() -> Option<String> {
+    let release = release::newer()?;
+    let folder = folder();
+    fs::create_dir_all(&folder).ok()?;
+    let file = release::download(&release, &folder)?;
+    *LATEST.lock().ok()? = Some(file);
+    Some(release.version)
+}
+
 // Unpacks the installer into a folder of its own, runs it and tidies up.
 fn payload(arguments: &[OsString]) -> Result<i32, String> {
-    let folder = std::env::temp_dir().join(format!("cleaminal-setup-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&folder);
-    fs::create_dir(&folder).map_err(|e| e.to_string())?;
+    let folder = folder();
+    fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let installer = folder.join("Cleaminal-installer.exe");
     let result = fs::write(&installer, PAYLOAD)
         .and_then(|()| Command::new(&installer).args(arguments).status())
@@ -147,7 +168,17 @@ pub fn install(choice: &Choice) -> Result<Option<String>, String> {
     if running() {
         return Err("Cleaminal is open. Close it, then press Install again.".into());
     }
-    let code = payload(&["/S".into()])?;
+    let latest = LATEST.lock().ok().and_then(|mut latest| latest.take());
+    // The newer setup program installs silently just like the installer inside.
+    let code = match latest.filter(|file| file.exists()) {
+        Some(file) => Command::new(file)
+            .arg("/S")
+            .status()
+            .map(|status| status.code().unwrap_or(1))
+            .map_err(|e| e.to_string())?,
+        None => payload(&["/S".into()])?,
+    };
+    let _ = fs::remove_dir_all(folder());
     if code != 0 {
         return Err(format!("The installer stopped with code {code}."));
     }
@@ -171,6 +202,26 @@ pub fn install(choice: &Choice) -> Result<Option<String>, String> {
         }
     }
     Ok((!notes.is_empty()).then(|| notes.join(" ")))
+}
+
+// Run by Cleaminal as it closes to update itself.
+pub fn update() -> Result<(), String> {
+    let closed = (0..40).any(|_| {
+        let closed = !running();
+        if !closed {
+            thread::sleep(Duration::from_millis(500));
+        }
+        closed
+    });
+    if !closed {
+        return Err("Cleaminal is still open. Close it, then try again.".into());
+    }
+    let code = payload(&["/S".into(), "/UPDATE".into()])?;
+    let _ = fs::remove_dir_all(folder());
+    if code != 0 {
+        return Err(format!("The installer stopped with code {code}."));
+    }
+    Ok(())
 }
 
 pub fn open() {

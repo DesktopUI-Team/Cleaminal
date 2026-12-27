@@ -78,13 +78,23 @@ const pages = {
     options: { title: "A couple of options", subtitle: "Tick what you want.", count: "2 of 2", back: "Back", next: "Install" },
     working: { title: "Installing Cleaminal", subtitle: "" },
     done: { title: "Cleaminal is installed", subtitle: "", back: "Close", next: "Open Cleaminal" },
+    updating: { section: "working", title: "Updating Cleaminal", subtitle: "It opens again when this is done." },
+    stopped: { section: "none", title: "Cleaminal was not updated", subtitle: "", back: "Close", next: "Try again" },
+    remove: {
+        title: "Remove Cleaminal?",
+        subtitle: "Replacement mode and the folder menu entry go with it.",
+        back: "Cancel",
+        next: "Remove",
+    },
+    removing: { section: "working", title: "Removing Cleaminal", subtitle: "" },
+    removed: { section: "none", title: "Cleaminal has been removed", subtitle: "", next: "Close" },
 };
 
 function show(name) {
     step = name;
     const page = pages[name];
     for (const section of document.querySelectorAll("section")) {
-        section.hidden = section.id !== name;
+        section.hidden = section.id !== (page.section ?? name);
     }
     document.body.classList.toggle("first", name === "welcome");
     element("title").textContent = page.title;
@@ -101,6 +111,9 @@ async function install() {
     show("working");
     const choice = { look, replace: element("replace").checked, nano: element("nano").checked };
     try {
+        element("subtitle").textContent = "Getting the latest version";
+        const latest = await invoke("fetch");
+        element("subtitle").textContent = latest ? `Version ${latest}` : "";
         const note = await invoke("run", { choice });
         show("done");
         if (note) {
@@ -112,6 +125,28 @@ async function install() {
     }
 }
 
+async function update() {
+    show("updating");
+    try {
+        await invoke("update");
+        void invoke("finish", { open: true });
+    } catch (error) {
+        show("stopped");
+        element("problem").textContent = String(error);
+    }
+}
+
+async function remove() {
+    show("removing");
+    try {
+        await invoke("remove", { settings: element("settings").checked });
+        show("removed");
+    } catch (error) {
+        show("remove");
+        element("problem").textContent = String(error);
+    }
+}
+
 element("next").addEventListener("click", () => {
     if (step === "welcome") {
         show("look");
@@ -119,8 +154,12 @@ element("next").addEventListener("click", () => {
         show("options");
     } else if (step === "options") {
         void install();
+    } else if (step === "stopped") {
+        void update();
+    } else if (step === "remove") {
+        void remove();
     } else {
-        void invoke("finish", { open: true });
+        void invoke("finish", { open: step === "done" });
     }
 });
 
@@ -137,6 +176,7 @@ element("back").addEventListener("click", () => {
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 
 async function start() {
+    const mode = await invoke("mode");
     const found = await invoke("found");
     Object.assign(look, found.look);
     if (colors[look.tint]) {
@@ -145,8 +185,13 @@ async function start() {
     element("replace").checked = found.replacing;
     element("nano-row").hidden = found.nano;
     draw();
+    if (mode === "update") {
+        void update();
+    } else {
+        show(mode === "uninstall" ? "remove" : "welcome");
+    }
+    document.body.hidden = false;
 }
 
-show("welcome");
 draw();
 void start();

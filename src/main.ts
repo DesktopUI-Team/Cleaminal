@@ -88,6 +88,13 @@ term.parser.registerOscHandler(7777, (message) => {
         glass = wanted === "on";
         paint();
     }
+    if (message === "ready") {
+        void invoke("listen");
+    }
+    const title = /^title;([A-Za-z ]+)$/.exec(message)?.[1];
+    if (title) {
+        void invoke("name_window", { title });
+    }
     const size = /^font;(\d+)$/.exec(message)?.[1];
     if (size) {
         term.options.fontSize = Number(size);

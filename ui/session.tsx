@@ -520,6 +520,16 @@ export function Session(props: SessionProps) {
         </>
     );
 
+    const header = fullScreen ? null : (
+        <PaneHeader
+            running={running ? sent.current : undefined}
+            elapsed={elapsed}
+            result={result}
+            width={inside}
+            colors={colors}
+        />
+    );
+
     return (
         <box visible={visible} flexDirection="row" width={width} onMouseDown={onFocus}>
             {/* Its own box, because giving a box a border color also gives it a border. */}
@@ -527,17 +537,9 @@ export function Session(props: SessionProps) {
                 <box width={1} border={["left"]} borderColor={current ? colors.accent : colors.border} />
             ) : null}
             <box flexDirection="column" width={inside}>
-                {fullScreen ? null : (
-                    <PaneHeader
-                        shell={shell.name}
-                        running={running ? sent.current : undefined}
-                        elapsed={elapsed}
-                        result={result}
-                        width={inside}
-                        colors={colors}
-                    />
-                )}
-                {boxOnTop ? commandBox : null}
+                {/* Always next to the output: above it, or under a box that is on top. */}
+                {boxOnTop ? commandBox : header}
+                {boxOnTop ? header : null}
                 {boxOnTop ? panels : null}
                 <box flexGrow={1} flexBasis={0} flexDirection="column" paddingX={fullScreen ? 0 : 1}>
                     <embedded-terminal

@@ -41,8 +41,13 @@ pub fn ask_to_close(shell: &Shell) -> bool {
         return false;
     }
     *asked = Some(Instant::now());
+    send(shell, b"\x1b_7777;close\x1b\\")
+}
+
+// Types a message into the interface.
+pub fn send(shell: &Shell, bytes: &[u8]) -> bool {
     match shell.session.lock().unwrap().as_mut() {
-        Some(session) => session.writer.write_all(b"\x1b_7777;close\x1b\\").is_ok(),
+        Some(session) => session.writer.write_all(bytes).is_ok(),
         None => false,
     }
 }

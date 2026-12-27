@@ -41,19 +41,22 @@ Update this file when the layout or commands change.
 
 - `src-tauri/`: the window (Tauri, Rust). `src/shell.rs` starts the interface in a pseudo terminal.
 - `src/`: the web page in that window, an xterm.js screen.
-- `setup/`: the setup window (Tauri). It carries the NSIS installer and runs it silently.
+- `setup/`: the setup window (Tauri). It carries the NSIS installer and runs it silently. It also shows
+  updates, and built without an installer inside it is the uninstaller.
 - `watch/`: the replacement mode helper (Rust). Test with `cargo test --manifest-path watch/Cargo.toml`.
 - `ui/`: the interface (OpenTUI, React, Bun). `session.tsx` is one shell, `motion.tsx` the animations, `components/` is from termcn.
 
 ## Commands
 
 - `npm run typecheck`
-- `npm run build:ui` and `npm run build:watch` compile the interface and the helper. Run both once
-  before using `cargo` in `src-tauri/` directly.
+- `npm run build:ui`, `npm run build:watch` and `npm run build:uninstall` compile the interface, the
+  helper and the uninstaller. Run all three once before using `cargo` in `src-tauri/` directly.
 - `npm run tauri dev` and `npm run tauri build`
 - `npm run installer` builds the setup program, into `setup/target/release/`.
 
-`npm test` runs the tests in `ui/`. Default commands are in `ui/palette/commands.ts`.
+`npm test` runs the tests in `ui/`, and `cargo test --manifest-path setup/Cargo.toml` those of setup.
+The update check (`ui/update.ts`, `setup/src/release.rs`) is the only network request Cleaminal
+makes by itself. A release is published by a version tag, which only the maintainer pushes. Default commands are in `ui/palette/commands.ts`.
 
 ## Conventions
 

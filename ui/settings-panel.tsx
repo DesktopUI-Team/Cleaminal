@@ -66,6 +66,11 @@ export function SettingsPanel({ settings, shells, colors, replacing, onReplace, 
 
     const rows: Row[] = [
         {
+            label: "Default shell",
+            value: shells[shellAt]!.name,
+            change: (by) => onChange({ shell: cycle(shells, shellAt, by).id }),
+        },
+        {
             label: "Appearance",
             value: settings.appearance === "dark" ? "Dark" : "Light",
             change: () => onChange({ appearance: settings.appearance === "dark" ? "light" : "dark" }),
@@ -81,11 +86,6 @@ export function SettingsPanel({ settings, shells, colors, replacing, onReplace, 
             label: "Text size",
             value: String(settings.fontSize),
             change: (by) => onChange({ fontSize: clampFont(settings.fontSize + by) }),
-        },
-        {
-            label: "Default shell",
-            value: shells[shellAt]!.name,
-            change: (by) => onChange({ shell: cycle(shells, shellAt, by).id }),
         },
         {
             label: "Command box",

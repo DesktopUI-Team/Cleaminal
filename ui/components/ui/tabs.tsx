@@ -22,10 +22,15 @@ export interface TabsProps {
   onTabChange: (key: string) => void;
   onClose: (key: string) => void;
   onAdd: () => void;
+  // Asks for the list of shells, to open under the given column.
+  onPickShell: (column: number) => void;
   onRename: (key: string) => void;
   onCommands: () => void;
   onSettings: () => void;
   notice?: string;
+  // Set only while there is a newer version.
+  update?: string;
+  onUpdate: () => void;
 }
 
 const HINT = "Alt+P commands";
@@ -88,13 +93,17 @@ export const Tabs = ({
   onTabChange,
   onClose,
   onAdd,
+  onPickShell,
   onRename,
   onCommands,
   onSettings,
   notice,
+  update,
+  onUpdate,
 }: TabsProps) => {
   const { width } = useTerminalDimensions();
   const [addHovered, setAddHovered] = useState(false);
+  const [pickHovered, setPickHovered] = useState(false);
   const clicked = useRef({ key: "", at: 0 });
 
   // Clicking a tab twice quickly renames it.
@@ -108,7 +117,8 @@ export const Tabs = ({
   }
 
   // Each tab is a dot, its text, a space, the close mark and a trailing space.
-  const room = Math.floor((width - HINT.length - 19) / tabs.length) - 5;
+  const button = update ? update.length + 5 : 0;
+  const room = Math.floor((width - HINT.length - 21 - button) / tabs.length) - 5;
   const items = tabs.map((tab, i) => {
     const text = room < 4 ? `${i + 1}` : `${i + 1} ${shorten(tab.label, Math.min(room, 22) - 2)}`;
     return { ...tab, text, width: text.length + 4 };
@@ -116,6 +126,8 @@ export const Tabs = ({
 
   const activeIndex = items.findIndex((tab) => tab.key === activeTab);
   const offset = items.slice(0, Math.max(0, activeIndex)).reduce((sum, tab) => sum + tab.width + 1, 1);
+  // Where "+" is, just after the last tab.
+  const added = items.reduce((sum, tab) => sum + tab.width + 1, 1);
   const markerLeft = Math.round(useTween(offset, 200));
   const markerWidth = Math.round(useTween(items[activeIndex]?.width ?? 0, 200));
 
@@ -146,7 +158,25 @@ export const Tabs = ({
             {" + "}
           </text>
         </box>
+        <box
+          width={2}
+          backgroundColor={pickHovered ? colors.selection : colors.background}
+          onMouseDown={() => onPickShell(added)}
+          onMouseOver={() => setPickHovered(true)}
+          onMouseOut={() => setPickHovered(false)}
+        >
+          <text selectable={false} fg={pickHovered ? colors.text : colors.faint}>
+            {"▾ "}
+          </text>
+        </box>
         <box flexGrow={1} />
+        {update ? (
+          <box paddingX={1} marginRight={3} backgroundColor={colors.accent} onMouseDown={onUpdate}>
+            <text selectable={false} fg={colors.background}>
+              {update}
+            </text>
+          </box>
+        ) : null}
         <box paddingRight={3} onMouseDown={onSettings}>
           <text selectable={false} fg={colors.faint}>
             Settings

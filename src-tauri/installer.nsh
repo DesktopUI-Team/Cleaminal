@@ -39,6 +39,10 @@
     !insertmacro CleaminalMenu "Directory"
     !insertmacro CleaminalMenu "Directory\Background"
 
+    ; Removing from Settings or Control Panel opens the themed uninstaller, which
+    ; runs uninstall.exe itself.
+    WriteRegStr SHCTX "${UNINSTKEY}" "UninstallString" '"$INSTDIR\cleaminal-uninstall.exe"'
+
     nsExec::Exec '"$SYSDIR\where.exe" nano'
     Pop $0
     ${If} $0 != 0

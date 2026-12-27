@@ -4,7 +4,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { parseArguments } from "@/arguments";
+import { openedAs, parseArguments, parseRequest } from "@/arguments";
+import type { OpenedAs } from "@/arguments";
 import { readClipboard, writeClipboard } from "@/clipboard";
 import { Tabs } from "@/components/ui/tabs";
 import { allowCtrlC, findWingetTools } from "@/console";
@@ -20,12 +21,16 @@ import { applyTint, clampFont, fontSizes, loadSettings, loadTabs, saveSettings, 
 import type { Settings } from "@/settings";
 import { SettingsPanel } from "@/settings-panel";
 import { replacement } from "@/replacement";
+import { ShellMenu } from "@/shell-menu";
 import { shells } from "@/shells";
 import type { Shell } from "@/shells";
 import { blend, themeFor } from "@/theme";
+import { download, findUpdate, startSetup, tidy } from "@/update";
+import type { Update } from "@/update";
 
 allowCtrlC();
 findWingetTools();
+tidy();
 
 const renderer = await createCliRenderer({
     exitOnCtrlC: false,
@@ -47,7 +52,7 @@ function quit() {
 
 // Messages from the window around the terminal: its close button and zoom keys.
 // Windows drops some kinds of sequence on the way in, but not this one.
-const windowMessage = /^\x1b_7777;([a-z-]+)\x1b\\$/;
+const windowMessage = /^\x1b_7777;([a-z-]+(?:;[0-9a-f]+)?)\x1b\\$/;
 
 const home = process.env.USERPROFILE ?? "";
 const saved = loadSettings();
@@ -63,6 +68,8 @@ interface Tab {
     id: number;
     // Chosen by the user. Without one the tab is named after its folder.
     name?: string;
+    // What was asked for, when it was opened in place of another terminal.
+    opened?: OpenedAs;
     panes: Pane[];
     // The id of the pane in use.
     pane: number;
@@ -94,7 +101,8 @@ function firstTabs(): Tab[] {
           )
         : [];
     if (openedFolder || reopened.length === 0) {
-        reopened.push(newTab([newPane(defaultShell(asked.shell ?? saved.shell), openedFolder ?? home)]));
+        const tab = newTab([newPane(defaultShell(asked.shell ?? saved.shell), openedFolder ?? home)]);
+        reopened.push(asked.takeover ? { ...tab, opened: openedAs(asked.shell) } : tab);
     }
     return reopened;
 }
@@ -121,9 +129,14 @@ function App() {
     // Read from Windows each time settings opens, as the installer can change it.
     const [replacing, setReplacing] = useState(false);
     const [question, setQuestion] = useState<Question>();
+    // The column the list of shells is open under.
+    const [picking, setPicking] = useState<number>();
     const [statuses, setStatuses] = useState<Record<number, ShellStatus>>({});
     const [notice, setNotice] = useState<string>();
     const shellInput = useRef<ShellInput>(null);
+    const [update, setUpdate] = useState<Update>();
+    // How much of the update has arrived, while it is being fetched.
+    const [fetched, setFetched] = useState<number>();
 
     const amount = useTween(settings.appearance === "dark" ? 0 : 1, 220);
     const colors = useMemo(
@@ -133,7 +146,7 @@ function App() {
     glass.on = settings.glass;
 
     const ids = tabs.map((tab) => tab.id);
-    const covered = paletteOpen || settingsOpen || question !== undefined || renaming !== undefined;
+    const covered = paletteOpen || settingsOpen || question !== undefined || renaming !== undefined || picking !== undefined;
     const activeTab = tabs.find((tab) => tab.id === active) ?? tabs[0];
     const activePane = activeTab?.panes.find((pane) => pane.id === activeTab.pane);
 
@@ -268,6 +281,49 @@ function App() {
         setActive(ids[(at + by + ids.length) % ids.length]!);
     }
 
+    useEffect(() => {
+        const look = () => void findUpdate().then((found) => found && setUpdate(found));
+        look();
+        const timer = setInterval(look, 6 * 60 * 60 * 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    async function install(found: Update) {
+        setFetched(0);
+        try {
+            await startSetup(await download(found, setFetched));
+            quit();
+        } catch {
+            setFetched(undefined);
+            setNotice("The update failed, try again");
+        }
+    }
+
+    function requestUpdate() {
+        if (!update || fetched !== undefined) {
+            return;
+        }
+        const running = tabs.some(tabBusy) ? " Anything still running will stop." : "";
+        setQuestion({
+            title: "Update Cleaminal?",
+            message: `Version ${update.version} is ready. Cleaminal will close, update and open again.${running}`,
+            action: "Update now",
+            confirm: () => void install(update),
+        });
+    }
+
+    // A terminal opened while this window was already there.
+    function addRequested(hex: string) {
+        const wanted = parseRequest(hex);
+        const folder = wanted.folder && existsSync(wanted.folder) ? resolve(wanted.folder) : home;
+        const tab = newTab([newPane(defaultShell(wanted.shell ?? settings.shell), folder)]);
+        setTabs((all) => [...all, { ...tab, opened: openedAs(wanted.shell) }]);
+        setActive(tab.id);
+        setPaletteOpen(false);
+        setSettingsOpen(false);
+        setPicking(undefined);
+    }
+
     // Kept in a ref so the handler registered once always sees the latest state.
     const onWindow = useRef<(message: string) => void>(() => {});
     onWindow.current = (message) => {
@@ -281,6 +337,8 @@ function App() {
             change({ fontSize: fontSizes.normal });
         } else if (message === "settings") {
             setSettingsOpen(true);
+        } else if (message.startsWith("open;")) {
+            addRequested(message.slice(5));
         }
     };
 
@@ -292,7 +350,14 @@ function App() {
             }
             return message !== undefined;
         });
+        // Only now can a request for a new tab be taken.
+        tellWindow("\x1b]7777;ready\x07");
     }, []);
+
+    const title = activeTab?.opened ?? (asked.takeover ? "Terminal" : "Cleaminal");
+    useEffect(() => {
+        tellWindow(`\x1b]7777;title;${title}\x07`);
+    }, [title]);
 
     useEffect(() => {
         if (tabs.length === 0) {
@@ -373,7 +438,7 @@ function App() {
 
     // Alt shortcuts reach the app in every terminal, unlike Ctrl+Shift ones.
     useKeyboard((key) => {
-        if ((!key.meta && !key.option) || question || renaming !== undefined) {
+        if ((!key.meta && !key.option) || question || renaming !== undefined || picking !== undefined) {
             return;
         }
         const index = Number(key.name) - 1;
@@ -456,7 +521,7 @@ function App() {
                         const pane = tab.panes.find((other) => other.id === tab.pane)!;
                         return {
                             key: String(tab.id),
-                            label: tab.name ?? statuses[pane.id]?.folder ?? pane.shell.name,
+                            label: tab.name ?? tab.opened ?? statuses[pane.id]?.folder ?? pane.shell.name,
                             busy: tabBusy(tab),
                         };
                     })}
@@ -465,10 +530,13 @@ function App() {
                     onTabChange={(key) => setActive(Number(key))}
                     onClose={(key) => requestCloseTab(Number(key))}
                     onAdd={() => add()}
+                    onPickShell={setPicking}
                     onRename={(key) => setRenaming(Number(key))}
                     onCommands={() => showPalette(true)}
                     onSettings={() => setSettingsOpen(true)}
                     notice={notice}
+                    update={fetched !== undefined ? `Updating ${fetched}%` : update && "Update"}
+                    onUpdate={requestUpdate}
                 />
                 {tabs.map((tab) => (
                     <box key={tab.id} visible={tab.id === active} flexDirection="row" flexGrow={1}>
@@ -520,6 +588,19 @@ function App() {
                         replacing={replacement.available ? replacing : undefined}
                         onReplace={replace}
                         onClose={() => setSettingsOpen(false)}
+                    />
+                ) : null}
+                {picking !== undefined ? (
+                    <ShellMenu
+                        shells={shells}
+                        usual={defaultShell(settings.shell).id}
+                        left={picking}
+                        colors={colors}
+                        onPick={(shell) => {
+                            setPicking(undefined);
+                            add(shell);
+                        }}
+                        onClose={() => setPicking(undefined)}
                     />
                 ) : null}
                 {renaming !== undefined ? (

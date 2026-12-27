@@ -1,11 +1,16 @@
 // The installer built by Tauri is carried inside the setup program.
-// scripts/setup.mjs says where it is.
+// scripts/setup.mjs says where it is. Without one this builds the uninstaller.
 fn main() {
     println!("cargo:rerun-if-env-changed=CLEAMINAL_PAYLOAD");
-    let payload = std::env::var("CLEAMINAL_PAYLOAD").expect("run `npm run installer` to build the setup program");
-    println!("cargo:rerun-if-changed={payload}");
-    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    std::fs::copy(&payload, out.join("payload.exe")).expect("could not read the installer");
+    println!("cargo:rerun-if-changed=../src-tauri/tauri.conf.json");
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("payload.exe");
+    match std::env::var("CLEAMINAL_PAYLOAD") {
+        Ok(payload) => {
+            println!("cargo:rerun-if-changed={payload}");
+            std::fs::copy(&payload, out).expect("could not read the installer");
+        }
+        Err(_) => std::fs::write(out, []).expect("could not write the empty payload"),
+    }
 
     // An exe with "setup" in its name is otherwise liable to ask for administrator rights.
     let manifest = r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">

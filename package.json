@@ -6,6 +6,7 @@
   "scripts": {
     "build:ui": "bun build --compile --windows-icon=src-tauri/icons/icon.ico ui/main.tsx --outfile src-tauri/binaries/cleaminal-ui-x86_64-pc-windows-msvc",
     "build:watch": "cargo build --release --manifest-path watch/Cargo.toml && node -e \"require('fs').copyFileSync('watch/target/release/cleaminal-watch.exe', 'src-tauri/binaries/cleaminal-watch-x86_64-pc-windows-msvc.exe')\"",
+    "build:uninstall": "node scripts/setup.mjs uninstaller",
     "typecheck": "tsc && tsc -p ui",
     "test": "cd ui && bun test",
     "dev": "vite",
