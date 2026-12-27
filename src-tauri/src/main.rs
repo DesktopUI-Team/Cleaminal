@@ -2,6 +2,9 @@
 
 mod look;
 mod shell;
+mod single;
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::Manager;
 
@@ -23,7 +26,28 @@ fn title() -> Option<&'static str> {
     })
 }
 
+// Called once the interface is able to take requests for new tabs.
+#[tauri::command]
+fn listen(app: tauri::AppHandle) {
+    static LISTENING: AtomicBool = AtomicBool::new(false);
+    if !LISTENING.swap(true, Ordering::Relaxed) {
+        single::listen(app);
+    }
+}
+
+// The window is named after what the tab in use was opened as.
+#[tauri::command]
+fn name_window(window: tauri::WebviewWindow, title: String) {
+    let _ = window.set_title(&title);
+}
+
 fn main() {
+    let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+    // Replacement mode adds a tab to a window that is already open.
+    if arguments.iter().any(|argument| argument == "--takeover") && single::hand_over(&arguments) {
+        return;
+    }
+
     tauri::Builder::default()
         .manage(shell::Shell::default())
         .setup(|app| {
@@ -45,7 +69,9 @@ fn main() {
             shell::open_shell,
             shell::write_shell,
             shell::resize_shell,
-            look::set_look
+            look::set_look,
+            listen,
+            name_window
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Cleaminal");

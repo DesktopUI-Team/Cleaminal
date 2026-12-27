@@ -5,6 +5,13 @@ belong in this file.
 
 ## Unreleased
 
+- An arrow beside + lists the shells, to open one new tab with any of them.
+- In replacement mode, opening a terminal while Cleaminal is open adds a tab to it and brings it to the front.
+- The pane header matches glassmorphism and color tints, and stays empty until a command runs.
+- An Update button when a newer release is on GitHub, which downloads it, installs it and opens Cleaminal again.
+- The setup program installs the latest release, or the version it carries when offline.
+- An uninstaller in the same style as setup, with a choice to keep or delete settings.
+- Pushing a version tag publishes a release.
 - A header on each pane with a spinner while a command runs, then whether it worked and how long it took.
 - A short animated welcome in a new shell, a blank line between commands and a coloured prompt mark.
 - The shell prompt stays hidden until a command is typed.

@@ -17,7 +17,6 @@ export interface Result {
 }
 
 interface PaneHeaderProps {
-    shell: string;
     // The command now running, if one is.
     running?: string;
     elapsed: number;
@@ -26,10 +25,15 @@ interface PaneHeaderProps {
     colors: Palette;
 }
 
-// The strip above a shell: what is running, or how the last command ended.
-export function PaneHeader({ shell, running, elapsed, result, width, colors }: PaneHeaderProps) {
+// The strip beside a shell's output: what is running, or how the last command ended.
+export function PaneHeader({ running, elapsed, result, width, colors }: PaneHeaderProps) {
     const busy = running !== undefined;
     const done = busy ? undefined : result;
+    // The shell is already named by the command box. The row stays, so that the
+    // output does not move when the first command runs.
+    if (!busy && !done) {
+        return <box flexShrink={0} height={1} />;
+    }
 
     const mark = busy
         ? spinner[Math.floor(elapsed / 80) % spinner.length]!
@@ -49,16 +53,16 @@ export function PaneHeader({ shell, running, elapsed, result, width, colors }: P
 
     // Space taken by the mark and the note on the right.
     const room = Math.max(0, width - note.length - 8);
-    const title = running ?? done?.command ?? shell;
+    const title = running ?? done!.command;
     const shown = title.length > room ? `${title.slice(0, Math.max(0, room - 1))}…` : title;
 
     return (
-        <box flexDirection="row" flexShrink={0} height={1} paddingX={1} backgroundColor={colors.panel}>
+        <box flexDirection="row" flexShrink={0} height={1} paddingX={1} backgroundColor={colors.background}>
             <text selectable={false} fg={markColor}>{`${mark} `}</text>
             <FadeText
-                key={busy ? "running" : (done?.id ?? "idle")}
-                color={busy || done ? colors.text : colors.faint}
-                background={colors.panel}
+                key={busy ? "running" : done!.id}
+                color={colors.text}
+                background={colors.background}
             >
                 {shown}
             </FadeText>

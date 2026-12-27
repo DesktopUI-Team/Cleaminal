@@ -19,7 +19,7 @@ async function frame(node: ReactNode, wait = 400) {
     return text;
 }
 
-const header = { shell: "PowerShell", elapsed: 0, width: 70, colors: palettes.dark };
+const header = { elapsed: 0, width: 70, colors: palettes.dark };
 
 test("the header names the command and says how it ended", async () => {
     const running = await frame(<PaneHeader {...header} running="npm test" elapsed={3200} />);
@@ -38,6 +38,10 @@ test("the header names the command and says how it ended", async () => {
     const unknown = await frame(<PaneHeader {...header} result={{ id: 3, command: "ver", ms: 100 }} />);
     expect(unknown).not.toContain("✓");
     expect(unknown).not.toContain("✗");
+});
+
+test("the header says nothing until a command runs", async () => {
+    expect((await frame(<PaneHeader {...header} />)).trim()).toBe("");
 });
 
 test("the welcome types its title and then lists the shell", async () => {

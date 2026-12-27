@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "io.github.desktopui-team.cleaminal",
   "build": {
-    "beforeDevCommand": "npm run build:ui && npm run build:watch && npm run dev",
+    "beforeDevCommand": "npm run build:ui && npm run build:watch && npm run build:uninstall && npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build:ui && npm run build:watch && npm run build",
+    "beforeBuildCommand": "npm run build:ui && npm run build:watch && npm run build:uninstall && npm run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -35,7 +35,8 @@
     ],
     "externalBin": [
       "binaries/cleaminal-ui",
-      "binaries/cleaminal-watch"
+      "binaries/cleaminal-watch",
+      "binaries/cleaminal-uninstall"
     ],
     "icon": [
       "icons/icon.ico"

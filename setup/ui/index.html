@@ -5,7 +5,7 @@
     <title>Cleaminal Setup</title>
     <link rel="stylesheet" href="setup.css" />
   </head>
-  <body>
+  <body hidden>
     <header>
       <img src="icon.ico" alt="" width="40" height="40" />
       <div>
@@ -62,6 +62,16 @@
           <span>
             <strong>Install nano</strong>
             <small>A small text editor for the terminal. Windows Package Manager downloads it from nano-editor.org.</small>
+          </span>
+        </label>
+      </section>
+
+      <section id="remove" hidden>
+        <label>
+          <input type="checkbox" id="settings" />
+          <span>
+            <strong>Also delete my settings</strong>
+            <small>Your theme, font size, saved tabs and other choices. Leave this off to keep them for next time.</small>
           </span>
         </label>
       </section>
