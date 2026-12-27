@@ -35,5 +35,23 @@ before answering licensing questions.
 
 ## Keeping this file current
 
-Update this file with the
-repository map, build and test commands, and coding conventions, written from the real files.
+Update this file when the layout or commands change.
+
+## Repository map
+
+- `src-tauri/`: the window (Tauri, Rust). `src/shell.rs` starts the interface in a pseudo terminal.
+- `src/`: the web page in that window, an xterm.js screen.
+- `ui/`: the interface (OpenTUI, React, Bun). `session.tsx` is one shell, `motion.tsx` the animations, `components/` is from termcn.
+
+## Commands
+
+- `npm run typecheck`
+- `npm run build:ui` compiles the interface. Run it once before using `cargo` directly.
+- `npm run tauri dev` and `npm run tauri build`
+
+`npm test` runs the tests in `ui/`. Default commands are in `ui/palette/commands.ts`.
+
+## Conventions
+
+Four spaces for code, two for JSON and YAML (see `.editorconfig`). Code copied from termcn keeps its
+two spaces. Interface components come from termcn and OpenTUI.

@@ -16,7 +16,72 @@ Windows terminal.
 
 ## Building from source
 
-Build instructions will be listed here. Please do not guess commands in issues or pull requests.
+Cleaminal builds on Windows. You need Node.js, Rust (stable, MSVC toolchain), the Visual Studio C++
+build tools and the WebView2 runtime. Bun is installed by npm.
+
+```
+npm install
+npm run tauri dev      # run while developing
+npm run tauri build    # make the installer
+```
+
+## Shells
+
+New tabs open PowerShell 7 if it is installed, otherwise Windows PowerShell. The command palette can
+also open Windows PowerShell and Command Prompt.
+
+## nano
+
+If nano is not on your PATH, the installer asks whether to install GNU nano with winget, which
+downloads it from nano-editor.org. Cleaminal does not include it.
+
+## Typing commands
+
+All typing goes through the box at the bottom. It colours what you type, Up and Down bring back
+earlier commands, and a faded suggestion from them can be accepted with the Right arrow. Tab
+completes command names and paths, with a list to pick from when there are several. Passwords are
+hidden. While a program that needs every key is running, such as nano or ssh, it takes over the
+window.
+
+Tabs are named after the folder they are in, and show a dot while something is running.
+
+## Panes, tabs and shells
+
+A tab can be split into panes side by side. Tabs can be renamed (double click one) and moved.
+PowerShell 7, Windows PowerShell 5.1 and Command Prompt are listed, plus Git Bash and your default
+WSL distribution when they are installed. The installer adds Open in Cleaminal to the right click
+menu of folders (on Windows 11 it is under Show more options).
+
+## Settings
+
+Open them with Alt+S, Ctrl+comma or the word Settings at the top. You can choose dark or light,
+a color tint (including your own hex color), the text size, the default shell, whether new tabs
+start in the current folder, whether closing a busy tab asks first, and how the mouse copies and
+pastes. They are saved in `%APPDATA%Cleaminalsettings.json`. Nothing you type is saved.
+
+Reopen last tabs is off until you turn it on. It saves tab names, shells and folders in `tabs.json`
+beside the settings, and turning it off deletes that file.
+
+## Keys
+
+| Keys | Action |
+| --- | --- |
+| Alt+P | Command palette |
+| Alt+S or Ctrl+comma | Settings |
+| Ctrl+F | Find in the output (Enter older, Shift+Enter newer) |
+| Ctrl+plus, Ctrl+minus, Ctrl+0 | Text size |
+| Drag, or right click | Copy the selection, or paste |
+| Alt+T | New tab |
+| Alt+W | Close the pane, or the tab if it is not split |
+| Alt+D | Split the pane |
+| Alt+Left, Alt+Right | Move between panes |
+| Alt+R | Rename the tab |
+| Alt+Shift+Left, Alt+Shift+Right | Move the tab |
+| Alt+1 to Alt+9 | Switch tab |
+| Tab | Complete, then move through the choices (Shift+Tab goes back) |
+| Right arrow or End | Accept the faded suggestion |
+| Ctrl+L | Clear the screen |
+| Ctrl+V | Paste |
 
 ## License
 
