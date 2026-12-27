@@ -5,6 +5,8 @@ import "@xterm/xterm/css/xterm.css";
 import "./style.css";
 
 const term = new Terminal({
+    // Needed for glassmorphism, where the window shows through.
+    allowTransparency: true,
     cursorBlink: false,
     cursorStyle: "bar",
     fontFamily: '"Cascadia Mono", Consolas, monospace',
@@ -56,8 +58,36 @@ const tellInterface = (message: string) =>
 // A right click is for the interface to handle, so no browser menu.
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 
-// The interface keeps the text size setting and reports it here.
+// The background the interface is using, and whether it is glass.
+let background = "#090909";
+let glass = false;
+let shown = "";
+
+function paint() {
+    // On glass the color is thinned out, so the blur behind the window shows. It
+    // fades in from the top, where the title bar has the blur alone.
+    const shade = glass ? `linear-gradient(${background}00, ${background}73 96px)` : background;
+    term.options.theme = { ...term.options.theme, background: glass ? "#00000000" : background };
+    document.body.style.background = shade;
+    document.body.classList.toggle("glass", glass);
+    // The page root has a background of its own, which would sit under the blur.
+    document.documentElement.style.background = glass ? "transparent" : background;
+
+    // The title bar belongs to Windows, so it is colored from the other side.
+    const look = `${glass} ${background}`;
+    if (look !== shown) {
+        shown = look;
+        void invoke("set_look", { glass, color: background });
+    }
+}
+
+// The interface keeps the text size and glass settings and reports them here.
 term.parser.registerOscHandler(7777, (message) => {
+    const wanted = /^glass;(on|off)$/.exec(message)?.[1];
+    if (wanted) {
+        glass = wanted === "on";
+        paint();
+    }
     const size = /^font;(\d+)$/.exec(message)?.[1];
     if (size) {
         term.options.fontSize = Number(size);
@@ -68,8 +98,12 @@ term.parser.registerOscHandler(7777, (message) => {
 
 // The interface reports its background color, so the padding can match it.
 term.parser.registerOscHandler(11, (color) => {
-    document.body.style.background = color;
-    return false;
+    if (!/^#[0-9a-f]{6}$/i.test(color)) {
+        return false;
+    }
+    background = color;
+    paint();
+    return true;
 });
 
 const output = new Channel<ArrayBuffer>();

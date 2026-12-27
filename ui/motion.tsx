@@ -1,6 +1,8 @@
 import { useAnimationTick } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
 
+import { glass } from "@/glass";
+
 // Glides towards the target, fast at first and slowing into place.
 export function useTween(target: number, duration = 160): number {
     const [value, setValue] = useState(target);
@@ -46,7 +48,7 @@ interface FadeTextProps {
 export function FadeText({ children, color, background }: FadeTextProps) {
     const shown = useAppear(240);
     return (
-        <text selectable={false} fg={mix(background, color, shown)}>
+        <text selectable={false} fg={glass.on ? color : mix(background, color, shown)}>
             {children}
         </text>
     );

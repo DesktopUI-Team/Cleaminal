@@ -10,7 +10,8 @@
     "test": "cd ui && bun test",
     "dev": "vite",
     "build": "tsc && vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "installer": "tauri build && node scripts/setup.mjs"
   },
   "dependencies": {
     "@opentui/core": "^0.9.19",

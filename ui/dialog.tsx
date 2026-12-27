@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { mix, useAppear } from "@/motion";
+import { scrim } from "@/glass";
 import type { Palette } from "@/theme";
 
 interface DialogProps {
@@ -28,7 +29,7 @@ export function Dialog({ title, width, colors, onClose, children }: DialogProps)
                 left={0}
                 width={screen.width}
                 height={screen.height}
-                backgroundColor={`#000000${Math.round(shown * 110).toString(16).padStart(2, "0")}`}
+                backgroundColor={scrim(shown)}
                 onMouseDown={onClose}
             />
             <box
