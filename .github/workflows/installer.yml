@@ -44,7 +44,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          path: setup/target/release/*-setup.exe
+          path: setup/target/release/*_x64-setup.exe
           # Downloads as the installer itself, under its own name, not inside a zip.
           archive: false
           if-no-files-found: error
