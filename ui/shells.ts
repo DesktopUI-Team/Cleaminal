@@ -14,21 +14,26 @@ export interface Shell {
     posix?: boolean;
 }
 
-// The shells show a bare ">" and report their directory in a hidden OSC 9;9
-// sequence, which the status line reads.
+// The shells show a bare ">" after a blank line, green or red for how the last
+// command ended. Hidden sequences report that (OSC 133;D) and the directory
+// (OSC 9;9), which the header and the status line read.
 const powershellPrompt = `function prompt {
+    $ok = $?
     $here = Get-Location
     $path = if ($here.Provider.Name -eq 'FileSystem') { $here.ProviderPath } else { $here.Path }
-    "$([char]27)]9;9;$path$([char]7)> "
+    $esc = [char]27
+    $color = if ($ok) { 32 } else { 31 }
+    "$esc]133;D;$([int](-not $ok))$([char]7)$esc]9;9;$path$([char]7)\`n$esc[\${color}m>$esc[0m "
 }`;
-const cmdPrompt = "$E]9;9;$P$E\\$G ";
+// Command Prompt has no way to say whether a command worked.
+const cmdPrompt = "$E]9;9;$P$E\\$_$E[32m$G$E[0m ";
 
 const powershellArgs = ["-NoLogo", "-NoExit", "-Command", powershellPrompt];
 
 // Bash runs this before each prompt. PS1 is set here because start up files set
 // their own. The second argument turns the folder into a Windows path.
 const bashPrompt = (toWindows: string) =>
-    `printf '\\033]9;9;%s\\007' "$(${toWindows} -w "$PWD")"; PS1='> '`;
+    `s=$?; c=32; [ "$s" = 0 ] || c=31; printf '\\033]133;D;%s\\007\\033]9;9;%s\\007' "$s" "$(${toWindows} -w "$PWD")"; PS1="\\n\\[\\e[\${c}m\\]>\\[\\e[0m\\] "`;
 
 function gitBash(): string | undefined {
     const git = Bun.which("git.exe");

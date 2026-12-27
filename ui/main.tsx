@@ -9,6 +9,7 @@ import { readClipboard, writeClipboard } from "@/clipboard";
 import { Tabs } from "@/components/ui/tabs";
 import { allowCtrlC, findWingetTools } from "@/console";
 import { AskText, Confirm } from "@/dialog";
+import { glass, seeThrough } from "@/glass";
 import { ThemeContext } from "@/hooks/use-theme";
 import { useTween } from "@/motion";
 import { CommandPalette } from "@/palette/command-palette";
@@ -32,6 +33,12 @@ const renderer = await createCliRenderer({
     targetFps: 60,
     maxFps: 60,
 });
+
+// Messages to the window go through the renderer's own output queue. Written
+// straight to stdout they can land in the middle of a frame and show up as junk.
+// OpenTUI has no public way in, so look here again when upgrading it.
+const output = (renderer as unknown as { nativeSession: { write: (bytes: Uint8Array) => boolean } }).nativeSession;
+const tellWindow = (sequence: string) => void output.write(new TextEncoder().encode(sequence));
 
 function quit() {
     renderer.destroy();
@@ -120,9 +127,10 @@ function App() {
 
     const amount = useTween(settings.appearance === "dark" ? 0 : 1, 220);
     const colors = useMemo(
-        () => applyTint(blend(amount), settings, settings.appearance),
-        [amount, settings.appearance, settings.tint, settings.customTint, settings.strength],
+        () => (settings.glass ? blend(amount) : applyTint(blend(amount), settings, settings.appearance)),
+        [amount, settings.appearance, settings.glass, settings.tint, settings.customTint, settings.strength],
     );
+    glass.on = settings.glass;
 
     const ids = tabs.map((tab) => tab.id);
     const covered = paletteOpen || settingsOpen || question !== undefined || renaming !== undefined;
@@ -295,11 +303,28 @@ function App() {
     }, [tabs]);
 
     useEffect(() => {
-        process.stdout.write(`\x1b]11;${colors.background}\x07`);
+        tellWindow(`\x1b]11;${colors.background}\x07`);
     }, [colors.background]);
 
     useEffect(() => {
-        process.stdout.write(`\x1b]7777;font;${settings.fontSize}\x07`);
+        tellWindow(`\x1b]7777;glass;${settings.glass ? "on" : "off"}\x07`);
+    }, [settings.glass]);
+
+    useEffect(() => {
+        if (!settings.glass) {
+            return;
+        }
+        const clear = seeThrough(colors.background);
+        renderer.addPostProcessFn(clear);
+        renderer.requestRender();
+        return () => {
+            renderer.removePostProcessFn(clear);
+            renderer.requestRender();
+        };
+    }, [settings.glass, colors.background]);
+
+    useEffect(() => {
+        tellWindow(`\x1b]7777;font;${settings.fontSize}\x07`);
     }, [settings.fontSize]);
 
     useEffect(() => {
@@ -462,6 +487,7 @@ function App() {
                                     divided={i > 0}
                                     focused={current && !covered}
                                     colors={colors}
+                                    boxOnTop={settings.boxOnTop}
                                     input={shellInput}
                                     onFocus={() => updateTab(tab.id, (other) => ({ ...other, pane: pane.id }))}
                                     onExit={() => closePane(pane.id)}

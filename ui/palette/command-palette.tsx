@@ -2,6 +2,7 @@ import { TextAttributes } from "@opentui/core";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
 
+import { scrim } from "@/glass";
 import { mix, useTween } from "@/motion";
 import { activeCommand, filterCommands, step, toRows, visibleRows } from "@/palette/model";
 import type { Command } from "@/palette/model";
@@ -207,7 +208,7 @@ export function CommandPalette({
                 left={0}
                 width={width}
                 height={height}
-                backgroundColor={`#000000${Math.round(shown * 110).toString(16).padStart(2, "0")}`}
+                backgroundColor={scrim(shown)}
                 onMouseDown={() => open && onClose()}
             />
             <box

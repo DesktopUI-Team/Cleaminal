@@ -1,0 +1,2 @@
+# Keeps `tauri build` from taking the setup window for the app.
+setup/

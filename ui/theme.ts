@@ -17,6 +17,10 @@ export const palettes = {
         hover: "#1b1b1b",
         // The orange of the underscore in the logo.
         accent: "#ff8a3d",
+        success: "#4ade80",
+        failure: "#f87171",
+        warning: "#facc15",
+        info: "#60a5fa",
         // Colours for what is typed, close to the ones PowerShell uses.
         syntax: {
             command: "#f9f1a5",
@@ -38,6 +42,10 @@ export const palettes = {
         selection: "#ebebeb",
         hover: "#f3f3f3",
         accent: "#c2560c",
+        success: "#15803d",
+        failure: "#b91c1c",
+        warning: "#a16207",
+        info: "#1d4ed8",
         syntax: {
             command: "#8a6500",
             argument: "#171717",

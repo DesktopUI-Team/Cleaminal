@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cleaminal Setup</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icon.ico" alt="" width="40" height="40" />
+      <div>
+        <h1 id="title">Pick your look</h1>
+        <p id="subtitle">You can change this later in Settings.</p>
+      </div>
+      <span id="count">1 of 2</span>
+    </header>
+
+    <main>
+      <section id="welcome">
+        <img src="icon.ico" alt="" width="96" height="96" />
+        <h2>Welcome to the Cleaminal installer</h2>
+        <p>A cleaner, easier terminal for Windows. Setup is two short steps.</p>
+      </section>
+
+      <section id="look" hidden>
+        <div class="cards" role="radiogroup" aria-label="Theme">
+          <button type="button" role="radio" data-mode="black">
+            <span class="preview black"><i></i><i></i><i></i></span>
+            <strong>Black</strong>
+            <small>The default</small>
+          </button>
+          <button type="button" role="radio" data-mode="tint">
+            <span class="preview tint"><i></i><i></i><i></i></span>
+            <strong>Color tint</strong>
+            <small>Black, washed with a color</small>
+          </button>
+          <button type="button" role="radio" data-mode="glass">
+            <span class="preview glass"><i></i><i></i><i></i></span>
+            <strong>Glassmorphism</strong>
+            <small>Blurs what is behind it</small>
+          </button>
+        </div>
+        <div id="tints">
+          <div class="row" id="colors" role="radiogroup" aria-label="Tint color"></div>
+          <div class="row" id="strengths" role="radiogroup" aria-label="Tint strength"></div>
+        </div>
+      </section>
+
+      <section id="options" hidden>
+        <label>
+          <input type="checkbox" id="replace" />
+          <span>
+            <strong>Replacement mode</strong>
+            <small>
+              Opening Terminal, Command Prompt or PowerShell opens Cleaminal instead. A small helper with no window
+              runs from sign in to do this. Hold Shift while opening one to get the original.
+            </small>
+          </span>
+        </label>
+        <label id="nano-row">
+          <input type="checkbox" id="nano" />
+          <span>
+            <strong>Install nano</strong>
+            <small>A small text editor for the terminal. Windows Package Manager downloads it from nano-editor.org.</small>
+          </span>
+        </label>
+      </section>
+
+      <section id="working" hidden>
+        <div class="wheel"></div>
+        <p>This takes a moment.</p>
+      </section>
+
+      <section id="done" hidden>
+        <p id="note">Cleaminal is on your desktop and in the Start menu.</p>
+      </section>
+    </main>
+
+    <p id="problem" role="alert"></p>
+
+    <footer>
+      <button type="button" id="back">Cancel</button>
+      <button type="button" id="next" class="primary">Next</button>
+    </footer>
+
+    <script src="setup.js"></script>
+  </body>
+</html>
