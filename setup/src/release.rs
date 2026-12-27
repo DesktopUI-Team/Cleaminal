@@ -25,6 +25,16 @@ fn numbers(version: &str) -> Option<[u32; 3]> {
     parts.next().is_none().then_some(numbers)
 }
 
+pub fn is_older(version: &str, than: &str) -> bool {
+    matches!((numbers(version), numbers(than)), (Some(version), Some(than)) if version < than)
+}
+
+// The version of the installer carried inside this program.
+pub fn bundled() -> String {
+    let app: Value = serde_json::from_str(APP).unwrap_or_default();
+    app["version"].as_str().unwrap_or_default().into()
+}
+
 fn parse(release: &Value, current: &str) -> Option<Release> {
     let tag = release["tag_name"].as_str()?;
     if numbers(tag)? <= numbers(current)? {
@@ -54,8 +64,7 @@ fn curl() -> Command {
 // None when offline, when nothing is released, or when this is already the latest.
 pub fn newer() -> Option<Release> {
     let answer = curl().args(["--max-time", "10", LATEST]).output().ok()?;
-    let current: Value = serde_json::from_str(APP).ok()?;
-    parse(&serde_json::from_slice(&answer.stdout).ok()?, current["version"].as_str()?)
+    parse(&serde_json::from_slice(&answer.stdout).ok()?, &bundled())
 }
 
 fn sha256(data: &[u8]) -> Option<String> {
@@ -99,6 +108,14 @@ mod tests {
         assert!(parse(&release("v0.1.0", &url), "0.1.0").is_none());
         assert!(parse(&release("v0.9.0", &url), "0.10.0").is_none());
         assert!(parse(&release("v0.2.0", "https://example.com/a.exe"), "0.1.0").is_none());
+    }
+
+    #[test]
+    fn knows_an_older_version() {
+        assert!(is_older("0.2.0", "0.10.0"));
+        assert!(!is_older("0.2.0", "0.2.0"));
+        assert!(!is_older("0.3.0", "0.2.0"));
+        assert!(!is_older("0.2.0", "unknown"));
     }
 
     #[test]

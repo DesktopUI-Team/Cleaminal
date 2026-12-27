@@ -91,6 +91,9 @@ term.parser.registerOscHandler(7777, (message) => {
     if (message === "ready") {
         void invoke("listen");
     }
+    if (message === "opened") {
+        void invoke("opened");
+    }
     const title = /^title;([A-Za-z ]+)$/.exec(message)?.[1];
     if (title) {
         void invoke("name_window", { title });

@@ -3,7 +3,14 @@
 All notable changes to Cleaminal will be listed here. Only changes that really exist in the code
 belong in this file.
 
-## Unreleased
+## 0.1.1
+
+- Updating waits until other Cleaminal windows are closed, and asks again if something started during the download.
+- The setup program no longer installs over a newer version.
+- A terminal handed to an open window opens its own window if that one does not answer, and only this user can receive it.
+- Smaller fixes: tabs from replacement mode are not reopened, a question closes the shell list, and the ordinary installer's uninstall step leaves no files behind.
+
+## 0.1.0
 
 - An arrow beside + lists the shells, to open one new tab with any of them.
 - In replacement mode, opening a terminal while Cleaminal is open adds a tab to it and brings it to the front.

@@ -1,6 +1,6 @@
 [package]
 name = "cleaminal"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 publish = false
 
@@ -13,9 +13,11 @@ tauri = { version = "2", features = [] }
 windows-sys = { version = "0.61", features = [
     "Win32_Graphics_Dwm",
     "Win32_Security",
+    "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
     "Win32_System_IO",
     "Win32_System_Pipes",
+    "Win32_System_Threading",
 ] }
 
 [features]

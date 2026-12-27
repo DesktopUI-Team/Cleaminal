@@ -74,10 +74,10 @@ fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
 }
 
-// Where the installer put Cleaminal, which may not be the usual place.
-fn installed() -> Option<PathBuf> {
+// Something the installer noted down about the copy on this PC.
+fn noted(name: &str) -> Option<String> {
     let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Cleaminal");
-    let name = wide("InstallLocation");
+    let name = wide(name);
     let mut value = [0u16; 512];
     let mut bytes = std::mem::size_of_val(&value) as u32;
     let status = unsafe {
@@ -95,7 +95,22 @@ fn installed() -> Option<PathBuf> {
         return None;
     }
     let length = value.iter().position(|&c| c == 0).unwrap_or(value.len());
-    Some(PathBuf::from(String::from_utf16_lossy(&value[..length]).trim_matches('"')))
+    Some(String::from_utf16_lossy(&value[..length]))
+}
+
+// Where the installer put Cleaminal, which may not be the usual place.
+fn installed() -> Option<PathBuf> {
+    Some(PathBuf::from(noted("InstallLocation")?.trim_matches('"')))
+}
+
+// Installing over a newer copy would quietly take features away.
+fn check_not_older(than_installed: &str) -> Result<(), String> {
+    match noted("DisplayVersion") {
+        Some(here) if release::is_older(than_installed, &here) => Err(format!(
+            "Cleaminal {here} is already installed, which is newer than {than_installed}. Download the latest setup program."
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn helper(option: &str) -> bool {
@@ -129,7 +144,7 @@ pub fn running() -> bool {
 }
 
 // A newer setup program from GitHub, once it has been downloaded.
-static LATEST: Mutex<Option<PathBuf>> = Mutex::new(None);
+static LATEST: Mutex<Option<(String, PathBuf)>> = Mutex::new(None);
 
 fn folder() -> PathBuf {
     std::env::temp_dir().join(format!("cleaminal-setup-{}", std::process::id()))
@@ -141,7 +156,7 @@ pub fn fetch() -> Option<String> {
     let folder = folder();
     fs::create_dir_all(&folder).ok()?;
     let file = release::download(&release, &folder)?;
-    *LATEST.lock().ok()? = Some(file);
+    *LATEST.lock().ok()? = Some((release.version.clone(), file));
     Some(release.version)
 }
 
@@ -159,6 +174,10 @@ fn payload(arguments: &[OsString]) -> Result<i32, String> {
 }
 
 pub fn hand_over(arguments: &[OsString]) -> i32 {
+    // With its own pages showing, the installer asks about an older version itself.
+    if arguments.iter().any(|argument| argument == "/S") && check_not_older(&release::bundled()).is_err() {
+        return 1;
+    }
     payload(arguments).unwrap_or(1)
 }
 
@@ -170,8 +189,10 @@ pub fn install(choice: &Choice) -> Result<Option<String>, String> {
     }
     let latest = LATEST.lock().ok().and_then(|mut latest| latest.take());
     // The newer setup program installs silently just like the installer inside.
-    let code = match latest.filter(|file| file.exists()) {
-        Some(file) => Command::new(file)
+    let latest = latest.filter(|(_, file)| file.exists());
+    check_not_older(&latest.as_ref().map_or_else(release::bundled, |(version, _)| version.clone()))?;
+    let code = match latest {
+        Some((_, file)) => Command::new(file)
             .arg("/S")
             .status()
             .map(|status| status.code().unwrap_or(1))

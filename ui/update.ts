@@ -82,6 +82,18 @@ export async function download(update: Update, progress: (percent: number) => vo
     return path;
 }
 
+// Reads the list tasklist prints in CSV form.
+export const countWindows = (list: string) => list.split("\n").filter((line) => /^"cleaminal\.exe"/i.test(line)).length;
+
+// An update can only go ahead once every window is closed, and only this one
+// closes itself.
+export function otherWindows() {
+    const list = Bun.spawnSync(["tasklist.exe", "/FI", "IMAGENAME eq cleaminal.exe", "/NH", "/FO", "CSV"], {
+        windowsHide: true,
+    });
+    return countWindows(list.stdout.toString()) > 1;
+}
+
 // The setup program waits for Cleaminal to close, so it has to outlive it.
 export function startSetup(path: string) {
     return new Promise<void>((done, failed) => {
