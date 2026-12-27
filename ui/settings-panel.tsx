@@ -12,6 +12,9 @@ interface SettingsPanelProps {
     shells: Shell[];
     colors: Palette;
     onChange: (changes: Partial<Settings>) => void;
+    // Left out when this copy cannot replace other terminals.
+    replacing?: boolean;
+    onReplace?: (on: boolean) => void;
     onClose: () => void;
 }
 
@@ -26,10 +29,11 @@ const cycle = <T,>(list: readonly T[], current: number, by: number) =>
     list[(current + by + list.length) % list.length]!;
 
 const customRow = "Custom color";
+const replaceRow = "Replacement mode";
 // Room for the longest value, the name of a shell.
 const valueWidth = 24;
 
-export function SettingsPanel({ settings, shells, colors, onChange, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ settings, shells, colors, replacing, onReplace, onChange, onClose }: SettingsPanelProps) {
     const [at, setAt] = useState(0);
     // The custom color as it is being typed, which may not be complete yet.
     const [hex, setHex] = useState(settings.customTint.slice(1));
@@ -78,6 +82,9 @@ export function SettingsPanel({ settings, shells, colors, onChange, onClose }: S
         toggle("Copy on select", "copyOnSelect"),
         toggle("Right click pastes", "rightClickPaste"),
         toggle("Reopen last tabs", "restoreTabs"),
+        ...(replacing === undefined
+            ? []
+            : [{ label: replaceRow, value: replacing ? "On" : "Off", change: () => onReplace?.(!replacing) }]),
     ];
 
     const active = rows[Math.min(at, rows.length - 1)]!;
@@ -160,6 +167,11 @@ export function SettingsPanel({ settings, shells, colors, onChange, onClose }: S
                 );
             })}
             <box height={1} />
+            {active.label === replaceRow ? (
+                <text selectable={false} fg={colors.muted}>
+                    Opens in place of Terminal, cmd and PowerShell
+                </text>
+            ) : null}
             <text selectable={false} fg={colors.faint}>
                 {typingColor ? "Type six hex digits. Esc closes" : "↑↓ choose  ←→ change  Esc close"}
             </text>

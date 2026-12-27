@@ -66,9 +66,9 @@ pub fn open_shell(
         .map_err(|e| e.to_string())?;
 
     let mut command = CommandBuilder::new(interface()?);
-    // A folder to open, as given by "Open in Cleaminal".
-    if let Some(folder) = std::env::args_os().nth(1) {
-        command.arg(folder);
+    // What to open, as given by "Open in Cleaminal" and replacement mode.
+    for argument in std::env::args_os().skip(1) {
+        command.arg(argument);
     }
     if let Some(home) = std::env::var_os("USERPROFILE") {
         command.cwd(home);

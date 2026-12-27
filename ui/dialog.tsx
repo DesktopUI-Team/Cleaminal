@@ -91,7 +91,7 @@ export function AskText({ title, placeholder, value, colors, onSave, onCancel }:
                 backgroundColor={colors.selection}
                 focusedBackgroundColor={colors.selection}
                 cursorColor={colors.text}
-                cursorStyle={{ style: "line", blinking: true }}
+                cursorStyle={{ style: "line", blinking: false }}
             />
             <box height={1} />
             <text selectable={false} fg={colors.faint}>

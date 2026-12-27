@@ -493,7 +493,7 @@ export function Session(props: SessionProps) {
                                     focusedBackgroundColor={colors.background}
                                     cursorColor={colors.text}
                                     // A thin bar sits beside the first letter instead of covering it.
-                                    cursorStyle={{ style: "line", blinking: true }}
+                                    cursorStyle={{ style: "line", blinking: false }}
                                 />
                                 {suggestion && suggestionRoom > 1 ? (
                                     <box position="absolute" left={Bun.stringWidth(command)} top={0} height={1}>

@@ -30,6 +30,22 @@ npm run tauri build    # make the installer
 New tabs open PowerShell 7 if it is installed, otherwise Windows PowerShell. The command palette can
 also open Windows PowerShell and Command Prompt.
 
+Every push also builds the installer on GitHub. Download it from the run's page under Actions, as
+`Cleaminal-setup`. It is not signed, so Windows may warn before running it.
+
+## Replacement mode
+
+Off unless you turn it on, in Settings or when the installer asks. While it is on, opening Windows
+Terminal, Command Prompt or PowerShell from the Start menu, Win+R or Explorer opens Cleaminal
+instead, with that shell and folder. The original window may show for a moment first.
+
+A small helper, `cleaminal-watch.exe`, does this. It has no window, starts when you sign in and
+sleeps until a terminal window appears. To do its job it reads the command line and folder of a
+shell that has just been opened, and keeps neither.
+
+Left alone: shells started by editors, scripts and other programs, shells given something to run,
+and shells run as administrator. Hold Shift while opening one to get the original.
+
 ## nano
 
 If nano is not on your PATH, the installer asks whether to install GNU nano with winget, which

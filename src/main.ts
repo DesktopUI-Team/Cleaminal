@@ -5,7 +5,7 @@ import "@xterm/xterm/css/xterm.css";
 import "./style.css";
 
 const term = new Terminal({
-    cursorBlink: true,
+    cursorBlink: false,
     cursorStyle: "bar",
     fontFamily: '"Cascadia Mono", Consolas, monospace',
     fontSize: 14,
