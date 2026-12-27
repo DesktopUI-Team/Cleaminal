@@ -41,12 +41,14 @@ Update this file when the layout or commands change.
 
 - `src-tauri/`: the window (Tauri, Rust). `src/shell.rs` starts the interface in a pseudo terminal.
 - `src/`: the web page in that window, an xterm.js screen.
+- `watch/`: the replacement mode helper (Rust). Test with `cargo test --manifest-path watch/Cargo.toml`.
 - `ui/`: the interface (OpenTUI, React, Bun). `session.tsx` is one shell, `motion.tsx` the animations, `components/` is from termcn.
 
 ## Commands
 
 - `npm run typecheck`
-- `npm run build:ui` compiles the interface. Run it once before using `cargo` directly.
+- `npm run build:ui` and `npm run build:watch` compile the interface and the helper. Run both once
+  before using `cargo` in `src-tauri/` directly.
 - `npm run tauri dev` and `npm run tauri build`
 
 `npm test` runs the tests in `ui/`. Default commands are in `ui/palette/commands.ts`.

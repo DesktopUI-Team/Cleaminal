@@ -5,6 +5,10 @@ belong in this file.
 
 ## Unreleased
 
+- Replacement mode: opening Terminal, Command Prompt or PowerShell can open Cleaminal instead.
+- Installer artwork, and a question about replacement mode at the end of setup.
+- GitHub builds the installer on every push.
+- The cursor no longer blinks, which cut the CPU used while idle by more than nine tenths.
 - Basic terminal for Windows: a window with tabs for PowerShell, Windows PowerShell and Command Prompt.
 - Command box at the bottom of each tab, with colours, completion and its own history.
 - Status line showing the current directory, in place of the path in the shell prompt.

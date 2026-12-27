@@ -90,7 +90,7 @@ export function SearchBar({ view, colors, width, onClose }: SearchBarProps) {
                 backgroundColor={colors.panel}
                 focusedBackgroundColor={colors.panel}
                 cursorColor={colors.text}
-                cursorStyle={{ style: "line", blinking: true }}
+                cursorStyle={{ style: "line", blinking: false }}
             />
             <text selectable={false} fg={colors.faint}>
                 {` ${count} `}

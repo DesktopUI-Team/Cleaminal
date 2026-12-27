@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { parseArguments } from "@/arguments";
 import { readClipboard, writeClipboard } from "@/clipboard";
 import { Tabs } from "@/components/ui/tabs";
 import { allowCtrlC, findWingetTools } from "@/console";
@@ -17,6 +18,7 @@ import type { ShellInput, ShellStatus } from "@/session";
 import { applyTint, clampFont, fontSizes, loadSettings, loadTabs, saveSettings, saveTabs } from "@/settings";
 import type { Settings } from "@/settings";
 import { SettingsPanel } from "@/settings-panel";
+import { replacement } from "@/replacement";
 import { shells } from "@/shells";
 import type { Shell } from "@/shells";
 import { blend, themeFor } from "@/theme";
@@ -68,11 +70,13 @@ function newTab(panes: Pane[], name?: string): Tab {
     return { id: ++lastId, name, panes, pane: panes[0]!.id };
 }
 
-// The folder given by "Open in Cleaminal", if there is one.
-const openedFolder = process.argv[2] && existsSync(process.argv[2]) ? resolve(process.argv[2]) : undefined;
+const asked = parseArguments(process.argv.slice(2));
+const openedFolder = asked.folder && existsSync(asked.folder) ? resolve(asked.folder) : undefined;
+// Opened in place of another terminal: one tab, and the saved ones are left be.
+const reopens = saved.restoreTabs && !asked.takeover;
 
 function firstTabs(): Tab[] {
-    const reopened = saved.restoreTabs
+    const reopened = reopens
         ? loadTabs().map((tab) =>
               newTab(
                   tab.panes.map((pane) =>
@@ -83,7 +87,7 @@ function firstTabs(): Tab[] {
           )
         : [];
     if (openedFolder || reopened.length === 0) {
-        reopened.push(newTab([newPane(defaultShell(saved.shell), openedFolder ?? home)]));
+        reopened.push(newTab([newPane(defaultShell(asked.shell ?? saved.shell), openedFolder ?? home)]));
     }
     return reopened;
 }
@@ -107,6 +111,8 @@ function App() {
     // Stays on screen a moment after closing, while it fades.
     const [paletteShown, setPaletteShown] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    // Read from Windows each time settings opens, as the installer can change it.
+    const [replacing, setReplacing] = useState(false);
     const [question, setQuestion] = useState<Question>();
     const [statuses, setStatuses] = useState<Record<number, ShellStatus>>({});
     const [notice, setNotice] = useState<string>();
@@ -305,6 +311,9 @@ function App() {
     }, [notice]);
 
     useEffect(() => {
+        if (asked.takeover) {
+            return;
+        }
         saveTabs(
             settings.restoreTabs
                 ? tabs.map((tab) => ({
@@ -317,6 +326,17 @@ function App() {
                 : [],
         );
     }, [tabs, statuses, settings.restoreTabs]);
+
+    useEffect(() => {
+        if (settingsOpen) {
+            setReplacing(replacement.isOn());
+        }
+    }, [settingsOpen]);
+
+    function replace(on: boolean) {
+        replacement.set(on);
+        setReplacing(replacement.isOn());
+    }
 
     useSelectionHandler((selection) => {
         const text = selection.getSelectedText();
@@ -471,6 +491,8 @@ function App() {
                         shells={shells}
                         colors={colors}
                         onChange={change}
+                        replacing={replacement.available ? replacing : undefined}
+                        onReplace={replace}
                         onClose={() => setSettingsOpen(false)}
                     />
                 ) : null}

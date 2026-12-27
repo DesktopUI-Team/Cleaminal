@@ -1,6 +1,6 @@
-; Adds a folder menu entry, and offers GNU nano after installing, if no nano can be found on PATH.
-; Cleaminal does not ship it: winget downloads it from nano-editor.org.
-; A silent install answers No.
+; Adds a folder menu entry, then offers two things: GNU nano, if no nano can be
+; found on PATH, and replacement mode. A silent install answers No to both.
+; Cleaminal does not ship nano: winget downloads it from nano-editor.org.
 
 ; Adds "Open in Cleaminal" to the menu of a folder, and of the space inside one.
 ; The "\." keeps a drive root such as C:\ from swallowing the closing quote.
@@ -8,6 +8,26 @@
     WriteRegStr HKCU "Software\Classes\${KEY}\shell\Cleaminal" "" "Open in Cleaminal"
     WriteRegStr HKCU "Software\Classes\${KEY}\shell\Cleaminal" "Icon" "$INSTDIR\cleaminal.exe"
     WriteRegStr HKCU "Software\Classes\${KEY}\shell\Cleaminal\command" "" '"$INSTDIR\cleaminal.exe" "%V\."'
+!macroend
+
+; The replacement mode helper keeps its own file open while it runs.
+!macro CleaminalHelper OPTION
+    ${If} ${FileExists} "$INSTDIR\cleaminal-watch.exe"
+        ExecWait '"$INSTDIR\cleaminal-watch.exe" ${OPTION}'
+    ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+    !insertmacro CleaminalHelper "--stop"
+!macroend
+
+; An update keeps replacement mode as it was. Removing Cleaminal turns it off.
+!macro NSIS_HOOK_PREUNINSTALL
+    ${If} $UpdateMode = 1
+        !insertmacro CleaminalHelper "--stop"
+    ${Else}
+        !insertmacro CleaminalHelper "--off"
+    ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
@@ -31,4 +51,12 @@
         ${EndIf}
         nano_done:
     ${EndIf}
+
+    ; Asked last. If it is already on, start the new helper without asking.
+    ExecWait '"$INSTDIR\cleaminal-watch.exe" --status' $0
+    ${If} $0 != 0
+        MessageBox MB_YESNO|MB_ICONQUESTION "Use Cleaminal in place of Windows Terminal, Command Prompt and PowerShell?$\r$\n$\r$\nOpening any of them will open Cleaminal instead. A small helper with no window runs from sign in to do this. Hold Shift while opening one to get the original.$\r$\n$\r$\nYou can change this later in Settings, under Replacement mode." /SD IDNO IDNO replace_done
+    ${EndIf}
+    ExecWait '"$INSTDIR\cleaminal-watch.exe" --on'
+    replace_done:
 !macroend

@@ -20,3 +20,6 @@ node_modules/
 /src-tauri/target/
 /src-tauri/gen/
 /src-tauri/binaries/
+
+# Replacement mode helper
+/watch/target/
