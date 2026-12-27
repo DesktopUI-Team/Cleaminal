@@ -5,6 +5,7 @@
 import { useTerminalDimensions } from "@opentui/react";
 import { useRef, useState } from "react";
 
+import { glass } from "@/glass";
 import { FadeText, mix, useAppear, useTween } from "@/motion";
 import type { Palette } from "@/theme";
 
@@ -62,7 +63,7 @@ const TabItem = ({ text, width, active, busy, colors, onSelect, onClose }: TabIt
       <text selectable={false} fg={busy ? colors.accent : background}>
         {busy ? "•" : " "}
       </text>
-      <text selectable={false} fg={mix(background, mix(colors.faint, colors.text, lit), shown)}>
+      <text selectable={false} fg={mix(background, mix(colors.faint, colors.text, lit), glass.on ? 1 : shown)}>
         {text}
       </text>
       <box
@@ -73,7 +74,7 @@ const TabItem = ({ text, width, active, busy, colors, onSelect, onClose }: TabIt
         }}
       >
         <text selectable={false} fg={active || hovered ? colors.faint : background}>
-          ×
+          {active || hovered ? "×" : " "}
         </text>
       </box>
     </box>

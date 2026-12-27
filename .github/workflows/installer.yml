@@ -32,17 +32,19 @@ jobs:
             ~/.cargo/registry
             src-tauri/target
             watch/target
-          key: rust-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'watch/Cargo.lock') }}
+            setup/target
+          key: rust-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'watch/Cargo.lock', 'setup/Cargo.lock') }}
 
       - run: rustup toolchain install stable --profile minimal
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: cargo test --manifest-path watch/Cargo.toml
-      - run: npm run tauri build
+      - run: npm run installer
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Cleaminal-setup
-          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          path: setup/target/release/*-setup.exe
+          # Downloads as the installer itself, under its own name, not inside a zip.
+          archive: false
           if-no-files-found: error

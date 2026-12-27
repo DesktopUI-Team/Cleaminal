@@ -5,8 +5,15 @@ belong in this file.
 
 ## Unreleased
 
+- A header on each pane with a spinner while a command runs, then whether it worked and how long it took.
+- A short animated welcome in a new shell, a blank line between commands and a coloured prompt mark.
+- The shell prompt stays hidden until a command is typed.
+- A setting to put the command box above the output.
+- The title bar matches the app, glass included, and in replacement mode takes the name of what was opened.
+- Glassmorphism, off by default: the window blurs what is behind it, in place of the color tint.
 - Replacement mode: opening Terminal, Command Prompt or PowerShell can open Cleaminal instead.
 - Installer artwork, and a question about replacement mode at the end of setup.
+- A setup window of its own that asks for a theme first and can show glassmorphism.
 - GitHub builds the installer on every push.
 - The cursor no longer blinks, which cut the CPU used while idle by more than nine tenths.
 - Basic terminal for Windows: a window with tabs for PowerShell, Windows PowerShell and Command Prompt.

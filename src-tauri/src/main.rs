@@ -1,18 +1,36 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod look;
 mod shell;
 
 use tauri::Manager;
+
+// In replacement mode the window goes by the name of what was opened.
+fn title() -> Option<&'static str> {
+    let arguments: Vec<_> = std::env::args_os().collect();
+    if !arguments.iter().any(|argument| argument == "--takeover") {
+        return None;
+    }
+    let shell = arguments
+        .iter()
+        .position(|argument| argument == "--shell")
+        .and_then(|at| arguments.get(at + 1))
+        .and_then(|shell| shell.to_str());
+    Some(match shell {
+        Some("cmd") => "Command Prompt",
+        Some("powershell" | "pwsh") => "PowerShell",
+        _ => "Terminal",
+    })
+}
 
 fn main() {
     tauri::Builder::default()
         .manage(shell::Shell::default())
         .setup(|app| {
-            // Opened in place of another terminal, so it has to come to the front.
-            if std::env::args_os().any(|argument| argument == "--takeover") {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.set_focus();
-                }
+            // Opened in place of another terminal, so it takes that name and comes to the front.
+            if let (Some(title), Some(window)) = (title(), app.get_webview_window("main")) {
+                let _ = window.set_title(title);
+                let _ = window.set_focus();
             }
             Ok(())
         })
@@ -26,7 +44,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             shell::open_shell,
             shell::write_shell,
-            shell::resize_shell
+            shell::resize_shell,
+            look::set_look
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Cleaminal");

@@ -16,10 +16,13 @@ import { writeClipboard } from "@/clipboard";
 import { CompletionMenu } from "@/completion-menu";
 import { highlight } from "@/highlight";
 import { FadeText, mix, useTween } from "@/motion";
+import { PaneHeader, seconds } from "@/pane-header";
+import type { Result } from "@/pane-header";
 import { asksForSecret, opensFullScreen } from "@/programs";
 import { SearchBar } from "@/search-bar";
 import type { Shell } from "@/shells";
 import type { Palette } from "@/theme";
+import { Welcome } from "@/welcome";
 
 extend({ "embedded-terminal": EmbeddedTerminalRenderable });
 
@@ -41,6 +44,8 @@ interface SessionProps {
     onFocus: () => void;
     focused: boolean;
     colors: Palette;
+    // Puts the command box above the output.
+    boxOnTop: boolean;
     // Filled with the ways to reach this shell from outside it.
     input: RefObject<ShellInput | null>;
     // The folder a new shell starts in.
@@ -66,11 +71,8 @@ const fullScreenSwitch = /\x1b\[\?(?:1049|1047|47)([hl])/g;
 // The shell's current directory, sent by its prompt.
 const directoryReport = /\x1b\]9;9;([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
 
-// Spinner frames, shown where the prompt mark sits while a command runs.
-const spinner = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-
-const seconds = (ms: number) =>
-    ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.floor(ms / 60_000)}m ${Math.floor(ms / 1000) % 60}s`;
+// Whether the last command worked, sent by the prompt just before the directory.
+const statusReport = /\x1b\]133;D;(\d+)(?:\x07|\x1b\\)/g;
 
 // Keys a running program may be waiting for, sent on while the box is empty.
 const passThrough: Record<string, string> = {
@@ -81,7 +83,7 @@ const passThrough: Record<string, string> = {
 };
 
 export function Session(props: SessionProps) {
-    const { shell, current, visible, width, divided, focused, colors, input, startIn, onFocus, onExit, onStatus } = props;
+    const { shell, current, visible, width, divided, focused, colors, boxOnTop, input, startIn, onFocus, onExit, onStatus } = props;
     const renderer = useRenderer();
     const view = useRef<EmbeddedTerminalRenderable>(null);
     const box = useRef<InputRenderable>(null);
@@ -90,10 +92,19 @@ export function Session(props: SessionProps) {
     const recalled = useRef(0);
     // The choices from the last Tab, and what had been typed before it.
     const [completion, setCompletion] = useState({ options: [] as string[], at: 0, typed: "", start: 0 });
-    // When the running command was started, and how long the last slow one took.
+    // When the running command was started, what it was and how it ended.
     const startedAt = useRef<number>(undefined);
+    const sent = useRef("");
+    const status = useRef<number>(undefined);
+    const results = useRef(0);
     const [running, setRunning] = useState(false);
-    const [took, setTook] = useState<number>();
+    const [result, setResult] = useState<Result>();
+    // For the welcome lines: the first prompt has shown, and a command has been run.
+    const [ready, setReady] = useState(false);
+    const [used, setUsed] = useState(false);
+    const [rows, setRows] = useState(24);
+    // The row of a prompt with nothing after it, which is kept covered.
+    const [idle, setIdle] = useState<number>();
     const [now, setNow] = useState(0);
     // True from sending a line until the shell shows its prompt again.
     const busy = useRef(false);
@@ -138,20 +149,30 @@ export function Session(props: SessionProps) {
                     for (const found of text.matchAll(fullScreenSwitch)) {
                         setSwitched(found[1] === "h");
                     }
+                    for (const found of text.matchAll(statusReport)) {
+                        status.current = Number(found[1]);
+                    }
                     for (const found of text.matchAll(directoryReport)) {
                         setDirectory(found[1]!);
+                        setReady(true);
                         busy.current = false;
-                        const length = Date.now() - (startedAt.current ?? Date.now());
-                        startedAt.current = undefined;
-                        setRunning(false);
-                        if (length > 1000) {
-                            setTook(length);
+                        if (startedAt.current !== undefined && sent.current) {
+                            results.current += 1;
+                            setResult({
+                                id: results.current,
+                                command: sent.current,
+                                ms: Date.now() - startedAt.current,
+                                failed: status.current === undefined ? undefined : status.current !== 0,
+                            });
                         }
+                        startedAt.current = undefined;
+                        status.current = undefined;
+                        setRunning(false);
                         setEditing(false);
                         endSecret();
                     }
                     // A report kept here would be read again and close an editor just started.
-                    tail = text.replace(directoryReport, "").slice(-600);
+                    tail = text.replace(statusReport, "").replace(directoryReport, "").slice(-600);
                 },
             },
         });
@@ -167,6 +188,7 @@ export function Session(props: SessionProps) {
             if (asksForSecret(lines[cursor.y] ?? "")) {
                 setSecret(true);
             }
+            setIdle(!busy.current && lines[cursor.y]?.trim() === ">" ? cursor.y : undefined);
         };
         void child.exited.then(onExit);
         commandNames(shell);
@@ -210,7 +232,7 @@ export function Session(props: SessionProps) {
             const styleId = style.current.getStyleId(token.kind)!;
             field.addHighlightByCharRange({ start: token.start, end: token.end, styleId });
         }
-    }, [command, colors, secret, fullScreen]);
+    }, [command, colors, secret, fullScreen, boxOnTop]);
 
     // Keys only reach the shell's screen while a full screen program owns it.
     useEffect(() => {
@@ -229,7 +251,7 @@ export function Session(props: SessionProps) {
         } else {
             box.current?.blur();
         }
-    }, [current, focused, fullScreen, secret, searching, command]);
+    }, [current, focused, fullScreen, secret, searching, command, boxOnTop]);
 
     function paste(clipboard: string) {
         const text = clipboard.replace(/[\r\n]+$/, "");
@@ -243,28 +265,15 @@ export function Session(props: SessionProps) {
         }
     }
 
-    const home = process.env.USERPROFILE ?? "";
-    const inHome = home !== "" && `${directory}\\`.toLowerCase().startsWith(`${home}\\`.toLowerCase());
-    const shortDirectory = inHome ? `~${directory.slice(home.length)}` : directory;
-    const folder = shortDirectory.split("\\").filter(Boolean).at(-1) ?? shortDirectory;
+    const folder = directory.split("\\").filter(Boolean).at(-1) ?? directory;
     // Columns left inside the dividing line.
     const inside = divided ? width - 1 : width;
 
     useEffect(() => onStatus({ folder, directory, busy: running }), [directory, running]);
 
-    useEffect(() => {
-        if (took === undefined) {
-            return;
-        }
-        const timer = setTimeout(() => setTook(undefined), 5000);
-        return () => clearTimeout(timer);
-    }, [took]);
-
     useAnimationTick(running && visible && !fullScreen ? 12 : undefined, () => setNow(Date.now()));
 
-    // Quick commands finish before the spinner would show, so it does not flicker.
-    const elapsed = startedAt.current === undefined ? 0 : now - startedAt.current;
-    const spinning = running && elapsed > 250;
+    const elapsed = startedAt.current === undefined ? 0 : Math.max(0, now - startedAt.current);
 
     const menuOpen = completion.options.length > 1 && completion.options[completion.at] === command;
     // The latest earlier line that starts the same way, offered after the cursor.
@@ -274,13 +283,21 @@ export function Session(props: SessionProps) {
             : undefined;
 
     function run() {
+        // Nothing typed at an empty prompt: sending it would only leave a bare ">" behind.
+        if (!command && idle !== undefined) {
+            return;
+        }
         // A line typed while something runs is an answer to it, not a new command.
         if (!busy.current) {
             setEditing(opensFullScreen(command));
+            sent.current = command;
+            status.current = undefined;
             startedAt.current = Date.now();
             setNow(startedAt.current);
             setRunning(true);
-            setTook(undefined);
+            if (command) {
+                setUsed(true);
+            }
             if (command && history.current.at(-1) !== command) {
                 history.current.push(command);
             }
@@ -379,7 +396,7 @@ export function Session(props: SessionProps) {
         } else if (key.ctrl && key.name === "c") {
             if (command) {
                 setCommand("");
-            } else {
+            } else if (idle === undefined) {
                 send.current("\x03");
             }
         } else if (waiting && key.ctrl && (key.name === "d" || key.name === "z")) {
@@ -411,21 +428,97 @@ export function Session(props: SessionProps) {
         ? "↑↓ choose  Enter accept  Esc undo"
         : suggestion
           ? "→ accept suggestion"
-          : spinning
+          : running && elapsed > 250
             ? `running ${seconds(elapsed)}  Ctrl+C to stop`
-            : took !== undefined
-              ? `done in ${seconds(took)}`
-              : "Tab complete  ↑ history  Ctrl+F find";
+            : "Tab complete  ↑ history  Ctrl+F find";
 
     // A long path loses its start, so the folder you are in stays readable.
     const room = Math.max(10, inside - 4);
-    const path = shortDirectory.length > room ? `…${shortDirectory.slice(1 - room)}` : shortDirectory;
+    const path = directory.length > room ? `…${directory.slice(1 - room)}` : directory;
     const leaf = path.slice(path.lastIndexOf("\\", path.length - 2) + 1);
     const showHint = inside - path.length - shell.name.length > hint.length + 12;
 
     // The lines around the input light up once there is something in it.
     const lit = useTween(command || secret ? 1 : 0, 200);
     const suggestionRoom = inside - 4 - Bun.stringWidth(command);
+
+    const panels = (
+        <>
+            {searching && focused && !fullScreen ? (
+                <SearchBar view={view.current!} width={Math.min(44, inside - 4)} colors={colors} onClose={() => setSearching(false)} />
+            ) : null}
+            {menuOpen && !fullScreen ? (
+                <CompletionMenu
+                    names={completion.options.map((option) => option.slice(completion.start))}
+                    at={completion.at}
+                    colors={colors}
+                    onPick={(index) => {
+                        setCommand(completion.options[index]!);
+                        closeMenu();
+                    }}
+                />
+            ) : null}
+        </>
+    );
+
+    const commandBox = fullScreen ? null : (
+        <>
+            <box
+                flexDirection="row"
+                flexShrink={0}
+                height={3}
+                paddingX={1}
+                border={["top", "bottom"]}
+                borderColor={current ? mix(colors.border, colors.faint, lit) : colors.selection}
+            >
+                <text selectable={false} fg={current ? colors.accent : colors.faint}>
+                    {"› "}
+                </text>
+                {secret ? (
+                    <text fg={hiddenLength ? colors.text : colors.faint}>
+                        {hiddenLength ? "•".repeat(hiddenLength) : "Password (hidden)"}
+                    </text>
+                ) : (
+                    <box flexDirection="row" flexGrow={1}>
+                        <input
+                            ref={box}
+                            flexGrow={1}
+                            value={command}
+                            placeholder={running ? "Reply to the running program" : "Type a command"}
+                            onInput={setCommand}
+                            textColor={colors.text}
+                            focusedTextColor={colors.text}
+                            placeholderColor={colors.faint}
+                            backgroundColor={colors.background}
+                            focusedBackgroundColor={colors.background}
+                            cursorColor={colors.text}
+                            // A thin bar sits beside the first letter instead of covering it.
+                            cursorStyle={{ style: "line", blinking: false }}
+                        />
+                        {suggestion && suggestionRoom > 1 ? (
+                            <box position="absolute" left={Bun.stringWidth(command)} top={0} height={1}>
+                                <text selectable={false} fg={mix(colors.background, colors.faint, 0.65)}>
+                                    {suggestion.slice(command.length, command.length + suggestionRoom)}
+                                </text>
+                            </box>
+                        ) : null}
+                    </box>
+                )}
+            </box>
+            <box flexDirection="row" flexShrink={0} height={1} paddingX={3}>
+                <text fg={colors.faint}>{path.slice(0, path.length - leaf.length)}</text>
+                <text fg={colors.info}>{leaf}</text>
+                <text selectable={false} fg={colors.faint}>{`  ${shell.name}`}</text>
+                <box flexGrow={1} />
+                {showHint ? (
+                    // Only the words change while running, so it fades once per kind of hint.
+                    <FadeText key={hint.slice(0, 4)} color={colors.faint} background={colors.background}>
+                        {hint}
+                    </FadeText>
+                ) : null}
+            </box>
+        </>
+    );
 
     return (
         <box visible={visible} flexDirection="row" width={width} onMouseDown={onFocus}>
@@ -434,6 +527,18 @@ export function Session(props: SessionProps) {
                 <box width={1} border={["left"]} borderColor={current ? colors.accent : colors.border} />
             ) : null}
             <box flexDirection="column" width={inside}>
+                {fullScreen ? null : (
+                    <PaneHeader
+                        shell={shell.name}
+                        running={running ? sent.current : undefined}
+                        elapsed={elapsed}
+                        result={result}
+                        width={inside}
+                        colors={colors}
+                    />
+                )}
+                {boxOnTop ? commandBox : null}
+                {boxOnTop ? panels : null}
                 <box flexGrow={1} flexBasis={0} flexDirection="column" paddingX={fullScreen ? 0 : 1}>
                     <embedded-terminal
                         ref={view}
@@ -442,84 +547,21 @@ export function Session(props: SessionProps) {
                         flexGrow={1}
                         flexBasis={0}
                         maxScrollback={5_000_000}
-                        onTerminalResize={(cols: number, rows: number) => {
-                            size.current = { cols, rows };
-                            resize.current(cols, rows);
+                        onTerminalResize={(cols: number, lines: number) => {
+                            size.current = { cols, rows: lines };
+                            setRows(lines);
+                            resize.current(cols, lines);
                         }}
                     />
+                    {idle !== undefined && !fullScreen ? (
+                        <box position="absolute" left={1} top={idle} width={2} height={1} backgroundColor={colors.background} />
+                    ) : null}
+                    {!used && !fullScreen && rows >= 10 && inside >= 48 ? (
+                        <Welcome shell={shell.name} folder={directory} ready={ready} colors={colors} />
+                    ) : null}
                 </box>
-                {searching && focused && !fullScreen ? (
-                    <SearchBar view={view.current!} width={Math.min(44, inside - 4)} colors={colors} onClose={() => setSearching(false)} />
-                ) : null}
-                {menuOpen && !fullScreen ? (
-                    <CompletionMenu
-                        names={completion.options.map((option) => option.slice(completion.start))}
-                        at={completion.at}
-                        colors={colors}
-                        onPick={(index) => {
-                            setCommand(completion.options[index]!);
-                            closeMenu();
-                        }}
-                    />
-                ) : null}
-                {fullScreen ? null : (
-                    <box
-                        flexDirection="row"
-                        flexShrink={0}
-                        height={3}
-                        paddingX={1}
-                        border={["top", "bottom"]}
-                        borderColor={current ? mix(colors.border, colors.faint, lit) : colors.selection}
-                    >
-                        <text selectable={false} fg={current ? colors.accent : colors.faint}>
-                            {spinning ? `${spinner[Math.floor(elapsed / 80) % spinner.length]} ` : "› "}
-                        </text>
-                        {secret ? (
-                            <text fg={hiddenLength ? colors.text : colors.faint}>
-                                {hiddenLength ? "•".repeat(hiddenLength) : "Password (hidden)"}
-                            </text>
-                        ) : (
-                            <box flexDirection="row" flexGrow={1}>
-                                <input
-                                    ref={box}
-                                    flexGrow={1}
-                                    value={command}
-                                    placeholder={running ? "Reply to the running program" : "Type a command"}
-                                    onInput={setCommand}
-                                    textColor={colors.text}
-                                    focusedTextColor={colors.text}
-                                    placeholderColor={colors.faint}
-                                    backgroundColor={colors.background}
-                                    focusedBackgroundColor={colors.background}
-                                    cursorColor={colors.text}
-                                    // A thin bar sits beside the first letter instead of covering it.
-                                    cursorStyle={{ style: "line", blinking: false }}
-                                />
-                                {suggestion && suggestionRoom > 1 ? (
-                                    <box position="absolute" left={Bun.stringWidth(command)} top={0} height={1}>
-                                        <text selectable={false} fg={mix(colors.background, colors.faint, 0.65)}>
-                                            {suggestion.slice(command.length, command.length + suggestionRoom)}
-                                        </text>
-                                    </box>
-                                ) : null}
-                            </box>
-                        )}
-                    </box>
-                )}
-                {fullScreen ? null : (
-                    <box flexDirection="row" flexShrink={0} height={1} paddingX={3}>
-                        <text fg={colors.faint}>{path.slice(0, path.length - leaf.length)}</text>
-                        <text fg={colors.text}>{leaf}</text>
-                        <text selectable={false} fg={colors.faint}>{`  ${shell.name}`}</text>
-                        <box flexGrow={1} />
-                        {showHint ? (
-                            // Only the words change while running, so it fades once per kind of hint.
-                            <FadeText key={hint.slice(0, 4)} color={colors.faint} background={colors.background}>
-                                {hint}
-                            </FadeText>
-                        ) : null}
-                    </box>
-                )}
+                {boxOnTop ? null : panels}
+                {boxOnTop ? null : commandBox}
             </box>
         </box>
     );

@@ -7,6 +7,24 @@ body {
     transition: background-color 200ms ease;
 }
 
+/* The sheen and lit edge of glassmorphism, over the blur Windows draws behind. */
+body.glass::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, transparent 72%, rgb(255 255 255 / 0.07));
+    box-shadow: inset 0 -1px 1px rgb(255 255 255 / 0.18);
+}
+
+/* xterm.css paints this black with a scrollbar, which hides the glass. The
+   interface draws the whole screen, so there is nothing to scroll. */
+.glass .xterm .xterm-viewport {
+    overflow: hidden;
+    background-color: transparent !important;
+}
+
 #terminal {
     box-sizing: border-box;
     height: 100%;

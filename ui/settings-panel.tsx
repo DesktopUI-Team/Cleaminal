@@ -49,12 +49,7 @@ export function SettingsPanel({ settings, shells, colors, replacing, onReplace, 
     const shellAt = Math.max(0, shells.findIndex((shell) => shell.id === settings.shell));
     const custom: Row[] = settings.tint === "custom" ? [{ label: customRow, value: `#${hex}`, change: () => {} }] : [];
 
-    const rows: Row[] = [
-        {
-            label: "Appearance",
-            value: settings.appearance === "dark" ? "Dark" : "Light",
-            change: () => onChange({ appearance: settings.appearance === "dark" ? "light" : "dark" }),
-        },
+    const tinting: Row[] = [
         {
             label: "Color tint",
             value: tints[tintAt]!.name,
@@ -67,6 +62,21 @@ export function SettingsPanel({ settings, shells, colors, replacing, onReplace, 
             value: strengths[strengthAt]!.name,
             change: (by) => onChange({ strength: cycle(strengths, strengthAt, by).id }),
         },
+    ];
+
+    const rows: Row[] = [
+        {
+            label: "Appearance",
+            value: settings.appearance === "dark" ? "Dark" : "Light",
+            change: () => onChange({ appearance: settings.appearance === "dark" ? "light" : "dark" }),
+        },
+        {
+            label: "Glassmorphism",
+            value: settings.glass ? "On" : "Off",
+            change: () => onChange({ glass: !settings.glass }),
+        },
+        // Glass takes its color from whatever is behind the window.
+        ...(settings.glass ? [] : tinting),
         {
             label: "Text size",
             value: String(settings.fontSize),
@@ -76,6 +86,11 @@ export function SettingsPanel({ settings, shells, colors, replacing, onReplace, 
             label: "Default shell",
             value: shells[shellAt]!.name,
             change: (by) => onChange({ shell: cycle(shells, shellAt, by).id }),
+        },
+        {
+            label: "Command box",
+            value: settings.boxOnTop ? "Top" : "Bottom",
+            change: () => onChange({ boxOnTop: !settings.boxOnTop }),
         },
         toggle("New tab in same folder", "sameFolder"),
         toggle("Warn before closing", "warnOnClose"),

@@ -36,6 +36,9 @@ export interface Settings {
     copyOnSelect: boolean;
     rightClickPaste: boolean;
     restoreTabs: boolean;
+    boxOnTop: boolean;
+    // Replaces the color tint while on.
+    glass: boolean;
 }
 
 export const defaults: Settings = {
@@ -50,6 +53,8 @@ export const defaults: Settings = {
     copyOnSelect: true,
     rightClickPaste: true,
     restoreTabs: false,
+    boxOnTop: false,
+    glass: false,
 };
 
 export const isColor = (text: string) => /^#[0-9a-f]{6}$/i.test(text);

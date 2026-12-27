@@ -31,7 +31,7 @@ New tabs open PowerShell 7 if it is installed, otherwise Windows PowerShell. The
 also open Windows PowerShell and Command Prompt.
 
 Every push also builds the installer on GitHub. Download it from the run's page under Actions, as
-`Cleaminal-setup`. It is not signed, so Windows may warn before running it.
+`Cleaminal_<version>_x64-setup.exe`. It is not signed, so Windows may warn before running it.
 
 ## Replacement mode
 
