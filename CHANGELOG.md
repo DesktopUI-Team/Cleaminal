@@ -5,6 +5,7 @@ belong in this file.
 
 ## 0.1.1
 
+- The replacement mode helper is now called `cleaminal-startup.exe`, so it is easier to tell what it is in startup lists and antivirus warnings.
 - Updating waits until other Cleaminal windows are closed, and asks again if something started during the download.
 - The setup program no longer installs over a newer version.
 - A terminal handed to an open window opens its own window if that one does not answer, and only this user can receive it.

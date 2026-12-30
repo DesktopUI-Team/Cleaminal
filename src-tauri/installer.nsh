@@ -10,10 +10,14 @@
     WriteRegStr HKCU "Software\Classes\${KEY}\shell\Cleaminal\command" "" '"$INSTDIR\cleaminal.exe" "%V\."'
 !macroend
 
-; The replacement mode helper keeps its own file open while it runs.
+; The replacement mode helper keeps its own file open while it runs. Up to
+; 0.1.0 it was called cleaminal-watch.exe.
 !macro CleaminalHelper OPTION
     ${If} ${FileExists} "$INSTDIR\cleaminal-watch.exe"
         ExecWait '"$INSTDIR\cleaminal-watch.exe" ${OPTION}'
+    ${EndIf}
+    ${If} ${FileExists} "$INSTDIR\cleaminal-startup.exe"
+        ExecWait '"$INSTDIR\cleaminal-startup.exe" ${OPTION}'
     ${EndIf}
 !macroend
 
@@ -57,10 +61,11 @@
     ${EndIf}
 
     ; Asked last. If it is already on, start the new helper without asking.
-    ExecWait '"$INSTDIR\cleaminal-watch.exe" --status' $0
+    ExecWait '"$INSTDIR\cleaminal-startup.exe" --status' $0
     ${If} $0 != 0
         MessageBox MB_YESNO|MB_ICONQUESTION "Use Cleaminal in place of Windows Terminal, Command Prompt and PowerShell?$\r$\n$\r$\nOpening any of them will open Cleaminal instead. A small helper with no window runs from sign in to do this. Hold Shift while opening one to get the original.$\r$\n$\r$\nYou can change this later in Settings, under Replacement mode." /SD IDNO IDNO replace_done
     ${EndIf}
-    ExecWait '"$INSTDIR\cleaminal-watch.exe" --on'
+    ExecWait '"$INSTDIR\cleaminal-startup.exe" --on'
     replace_done:
+    Delete "$INSTDIR\cleaminal-watch.exe"
 !macroend

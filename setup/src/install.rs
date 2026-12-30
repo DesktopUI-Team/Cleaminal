@@ -115,7 +115,11 @@ fn check_not_older(than_installed: &str) -> Result<(), String> {
 
 fn helper(option: &str) -> bool {
     installed()
-        .map(|folder| folder.join("cleaminal-watch.exe"))
+        .map(|folder| {
+            // Copies up to 0.1.0 have it under its old name.
+            let helper = folder.join("cleaminal-startup.exe");
+            if helper.exists() { helper } else { folder.join("cleaminal-watch.exe") }
+        })
         .is_some_and(|helper| quiet(helper).arg(option).status().is_ok_and(|status| status.success()))
 }
 

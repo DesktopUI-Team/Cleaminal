@@ -59,7 +59,7 @@ Off unless you turn it on, in Settings or when the installer asks. While it is o
 Terminal, Command Prompt or PowerShell from the Start menu, Win+R or Explorer opens Cleaminal
 instead, with that shell and folder. The original window may show for a moment first.
 
-A small helper, `cleaminal-watch.exe`, does this. It has no window, starts when you sign in and
+A small helper, `cleaminal-startup.exe`, does this. It has no window, starts when you sign in and
 sleeps until a terminal window appears. To do its job it reads the command line and folder of a
 shell that has just been opened, and keeps neither.
 

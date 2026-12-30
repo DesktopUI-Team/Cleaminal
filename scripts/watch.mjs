@@ -6,6 +6,6 @@ import { dirname, join } from "node:path";
 execFileSync("cargo", ["build", "--release", "--manifest-path", "watch/Cargo.toml"], { stdio: "inherit" });
 
 const target = process.env.CARGO_TARGET_DIR ?? "watch/target";
-const result = "src-tauri/binaries/cleaminal-watch-x86_64-pc-windows-msvc.exe";
+const result = "src-tauri/binaries/cleaminal-startup-x86_64-pc-windows-msvc.exe";
 mkdirSync(dirname(result), { recursive: true });
-copyFileSync(join(target, "release/cleaminal-watch.exe"), result);
+copyFileSync(join(target, "release/cleaminal-startup.exe"), result);

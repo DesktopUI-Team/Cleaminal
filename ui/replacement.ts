@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const helper = join(dirname(process.execPath), "cleaminal-watch.exe");
+const helper = join(dirname(process.execPath), "cleaminal-startup.exe");
 
 const run = (option: string) =>
     Bun.spawnSync([helper, option], { stdin: "ignore", stdout: "ignore", stderr: "ignore", windowsHide: true });
