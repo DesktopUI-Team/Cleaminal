@@ -35,7 +35,7 @@
     ],
     "externalBin": [
       "binaries/cleaminal-ui",
-      "binaries/cleaminal-watch",
+      "binaries/cleaminal-startup",
       "binaries/cleaminal-uninstall"
     ],
     "icon": [

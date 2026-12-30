@@ -1,11 +1,11 @@
 // Replacement mode. Waits without a window for Terminal, Command Prompt or
 // PowerShell to be opened, then opens Cleaminal in its place.
 //
-//   cleaminal-watch          wait and replace
-//   cleaminal-watch --on     start now and at every sign in
-//   cleaminal-watch --off    stop, and do not start again
-//   cleaminal-watch --stop   stop until the next sign in
-//   cleaminal-watch --status exit with 0 when replacement mode is on
+//   cleaminal-startup          wait and replace
+//   cleaminal-startup --on     start now and at every sign in
+//   cleaminal-startup --off    stop, and do not start again
+//   cleaminal-startup --stop   stop until the next sign in
+//   cleaminal-startup --status exit with 0 when replacement mode is on
 #![windows_subsystem = "windows"]
 
 mod launch;
